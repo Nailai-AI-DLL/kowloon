@@ -1,40 +1,40 @@
 <!doctype html>
 <html lang="zh-Hant-HK">
   <head>
-    <base href="./03b/" />
+    <base href="./03c/" />
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no" />
-    <title>九龍寨城 ｜ KOWLOON — 借借</title>
+    <title>九龍寨城 ｜ KOWLOON — 企直啲</title>
     <meta name="theme-color" content="#0a0d0b" />
     <meta
       name="description"
-      content="香港，1989。天橋太窄，行唔到兩個人。 A first-person horror story set in Kowloon Walled City. Play in your browser."
+      content="香港，1989。永興製衣，收工之後仲有衣車聲。 A first-person horror story set in Kowloon Walled City. Play in your browser."
     />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="九龍寨城 ｜ KOWLOON — 借借" />
+    <meta property="og:title" content="九龍寨城 ｜ KOWLOON — 企直啲" />
     <meta
       property="og:description"
-      content="香港，1989。天橋太窄，行唔到兩個人。 Hong Kong, 1989. Only one person can cross the bridge at a time."
+      content="香港，1989。永興製衣，收工之後仲有衣車聲。 Hong Kong, 1989. The last shift ended hours ago. The sewing machines are still running."
     />
     <meta property="og:url" content="https://nailai-ai-dll.github.io/kowloon/" />
-    <meta property="og:image" content="https://nailai-ai-dll.github.io/kowloon/03b/excuse-me.jpg" />
+    <meta property="og:image" content="https://nailai-ai-dll.github.io/kowloon/03c/stand-straight.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="九龍寨城 — The footbridge outside Flat 204." />
+    <meta property="og:image:alt" content="九龍寨城 — The sewing room across the bridge from 204." />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="九龍寨城 ｜ KOWLOON — 借借" />
+    <meta name="twitter:title" content="九龍寨城 ｜ KOWLOON — 企直啲" />
     <meta
       name="twitter:description"
-      content="Hong Kong, 1989. Only one person can cross the bridge at a time. Play in 繁中 · EN · 简中 · 日本語 · 한국어"
+      content="Hong Kong, 1989. The last shift ended hours ago. The sewing machines are still running. Play in 繁中 · EN · 简中 · 日本語 · 한국어"
     />
-    <meta name="twitter:image" content="https://nailai-ai-dll.github.io/kowloon/03b/excuse-me.jpg" />
-    <meta name="twitter:image:alt" content="九龍寨城 — The footbridge outside Flat 204." />
+    <meta name="twitter:image" content="https://nailai-ai-dll.github.io/kowloon/03c/stand-straight.jpg" />
+    <meta name="twitter:image:alt" content="九龍寨城 — The sewing room across the bridge from 204." />
     <link rel="icon" href="./seal.svg" />
     <link rel="preload" as="image" href="./photographs/title.webp" />
-    <script type="module" crossorigin src="./assets/index-ChGF37qD.js"></script>
-    <link rel="modulepreload" crossorigin href="./assets/geometry-dghwkK4h.js">
-    <link rel="modulepreload" crossorigin href="./assets/webgl-Bqkfso-V.js">
-    <link rel="stylesheet" crossorigin href="./assets/index-Dt3eBNkm.css">
+    <script type="module" crossorigin src="./assets/index-BHLzA69T.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/geometry-Dyr_CMDp.js">
+    <link rel="modulepreload" crossorigin href="./assets/webgl-CBUhdkZm.js">
+    <link rel="stylesheet" crossorigin href="./assets/index-CTplCEFd.css">
   </head>
   <body data-state="loading">
     <canvas id="world" data-label="world"></canvas>
@@ -56,7 +56,7 @@
         <button class="entrance" id="go">
           <span data-text="start"></span><svg viewBox="0 0 44 16"><path d="M2 8h38M32 2l9 6-9 6" /></svg>
         </button>
-        <button id="chapter" data-text="continue204"></button>
+        <button id="chapter" data-text="continueDoor"></button>
         <button id="guide" data-text="guide"></button>
         <button id="options" data-text="settings"></button>
         <button id="leave" data-text="title"></button>
@@ -132,7 +132,7 @@
         </svg>
         <span data-text="ear"></span>
       </div>
-      <div class="edition" lang="en">PROTOTYPE 03B <i></i> 借借</div>
+      <div class="edition" lang="en">PROTOTYPE 03C <i></i> 企直啲</div>
     </footer>
     <div id="tools">
       <div class="languages">
@@ -184,6 +184,11 @@
         </button>
         <button id="torchTouch" data-label="torch">
           <svg viewBox="0 0 24 24"><path d="M10 3h9v5l-2 4v10h-5V12L10 8ZM10 7h9m-5 7v2" /></svg>
+        </button>
+        <button id="duckTouch" data-label="crouch" aria-pressed="false">
+          <svg viewBox="0 0 24 24">
+            <path d="M3 4h18M16 9a1.7 1.7 0 1 1 0-.1M14 12l-6 2 6 3-4 4H6m6-8 4 2 4-1" />
+          </svg>
         </button>
         <div id="stick"><i></i></div>
       </div>
