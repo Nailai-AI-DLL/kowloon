@@ -1,6 +1,6 @@
 # 九龍寨城　KOWLOON
 
-[![入嚟坐 · 204 室](./03a/come-sit.jpg)](https://nailai-ai-dll.github.io/kowloon/)
+[![借借 · 204 室後門](./03b/excuse-me.jpg)](https://nailai-ai-dll.github.io/kowloon/)
 
 **[直接試玩 · Play in your browser](https://nailai-ai-dll.github.io/kowloon/)**
 
@@ -10,7 +10,11 @@
 
 Hong Kong, 14 March 1989. Six mailboxes on the landing. Knock at the last gate and turn around. Mrs Fung in Flat 204 has kept supper warm for you.
 
-## 入嚟坐
+## 借借
+
+從主選單選「從 204 後門接續」可直達新章。提著水桶走到屋外，先聽街坊隔窗拌嘴。天橋很窄，一次只容得下一個人。
+
+Choose **Start at the back door of 204** to go straight to the new chapter. Listen to the neighbours across the lightwell. The bridge is only wide enough for one person.
 
 一段發生在九龍寨城的第一人稱恐怖短篇。經過榮記肉檔，穿過天井，上樓敲閘。沿途靠近窗邊，聽一聽屋裡的人在說什麼。戴耳機遊玩，或開啟字幕。介面及字幕有五種語言，場景字樣與粵語聲音在每種語言中都相同。
 
@@ -34,4 +38,4 @@ On touch screens, drag on the left to move and on the right to look. Tap a promp
 
 Contains Cantonese swearing, unsettling sounds and flickering lights. Reduce flicker and camera bob in Settings. Requires WebGL 2. If the in-app browser cannot start the game, open the link in your usual browser.
 
-This repository contains the playable static build of Prototype 03A. [Credits and notices](./credits.txt).
+This repository contains the playable static build of Prototype 03B. [Credits and notices](./credits.txt).
