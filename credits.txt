@@ -1,5 +1,5 @@
 九龍寨城  |  KOWLOON
-Prototype 02B    等埋佢
+Prototype 02B.1    等埋佢
 
 An original first-person horror vignette inspired by Kowloon Walled City.
 Set on a fictional rainy night in Hong Kong, 14 March 1989.
@@ -8,7 +8,7 @@ Shops, phone numbers, events and voices are fictional.
 The game runs locally in your browser using Three.js and Web Audio.
 Shop signs, handbills, the shop dial and price tags use baked lettering.
 The title artwork and some surface textures were generated with OpenAI image generation.
-The 27 Cantonese lines were synthesized with the default voice of CantoTTS
+The 43 Cantonese lines were synthesized with the default voice of CantoTTS
 https://github.com/typangaa/canto-tts
 https://huggingface.co/typangaa/canto-tts-nano
 The voice model is not included in the game.

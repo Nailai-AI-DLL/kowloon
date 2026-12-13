@@ -30,6 +30,8 @@ A short first-person horror experience set in a fictional corner of Kowloon Wall
 手機左側滑動移動，右側滑動環顧，輕觸互動提示。建議橫向遊玩。
 On touch screens, drag on the left to move and on the right to look. Tap a prompt to interact. Landscape works best.
 
-Contains unsettling sounds and flickering lights. Reduce flicker and camera bob in Settings. Requires WebGL 2. If the in-app browser cannot start the game, open the link in your usual browser.
+敲閘時可能聽到粵語粗口。遊戲包含突發聲響及閃爍燈光。
 
-This repository contains the playable static build of Prototype 02B. [Credits and notices](./credits.txt).
+Contains Cantonese swearing, unsettling sounds and flickering lights. Reduce flicker and camera bob in Settings. Requires WebGL 2. If the in-app browser cannot start the game, open the link in your usual browser.
+
+This repository contains the playable static build of Prototype 02B.1. [Credits and notices](./credits.txt).
