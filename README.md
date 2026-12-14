@@ -1,6 +1,6 @@
 # 九龍寨城　KOWLOON
 
-[![企直啲 · 永興製衣](./03c/stand-straight.jpg)](https://nailai-ai-dll.github.io/kowloon/)
+[![坐入啲 · 204 室](./04a/move-over.jpg)](https://nailai-ai-dll.github.io/kowloon/)
 
 **[直接試玩 · Play in your browser](https://nailai-ai-dll.github.io/kowloon/)**
 
@@ -10,15 +10,17 @@
 
 Hong Kong, 14 March 1989. Six mailboxes on the landing. Knock at the last gate and turn around. Mrs Fung in Flat 204 has kept supper warm for you.
 
-## 企直啲
+## 坐入啲
 
-從主選單選「從天橋木門接續」直達新章。敲一敲門，等阿明把話說完。永興製衣已經收工，裡面還有人在車衫。
+從主選單選「從第一根釘子接續」直達新章。婆婆叫你坐低食飯。屋企細，長櫈記得留個位。
 
-Choose **Start at the door across the bridge** to enter the new chapter. Knock, then wait for Ming to finish speaking. The shift at Wing Hing is over. You can still hear someone sewing.
+Choose **Continue from the first nail** to start the new chapter. Mrs Fung is calling you to supper. Leave some room on the bench.
+
+[直接進入晚飯章節 · Start at supper](https://nailai-ai-dll.github.io/kowloon/?start=dinner)　·　[永興製衣 · The workshop](https://nailai-ai-dll.github.io/kowloon/?start=door)
 
 一段發生在九龍寨城的第一人稱恐怖短篇。經過榮記肉檔，穿過天井，上樓敲閘。沿途靠近窗邊，聽一聽屋裡的人在說什麼。戴耳機遊玩，或開啟字幕。介面及字幕有五種語言，場景字樣與粵語聲音在每種語言中都相同。
 
-A short first-person horror experience set in a fictional corner of Kowloon Walled City. Walk past the butcher’s stall and through the lightwell. Climb the stairs and knock. Listen for the voices behind the shutters. Play with headphones or subtitles. The globe menu changes the interface and subtitles. The Cantonese dialogue and the lettering in the alley stay the same.
+A short first-person horror experience set in a fictional corner of Kowloon Walled City. Walk past the butcher’s stall and through the lightwell. Climb the stairs and knock. Listen for the voices behind the shutters. Play with headphones or subtitles. English is the default on a first visit. The globe menu changes the interface and subtitles. The Cantonese dialogue and the lettering in the alley stay the same.
 
 | | Desktop |
 | --- | --- |
@@ -38,4 +40,4 @@ On touch screens, drag on the left to move and on the right to look. Tap a promp
 
 Contains Cantonese swearing, unsettling sounds and flickering lights. Reduce flicker and camera bob in Settings. Requires WebGL 2. If the in-app browser cannot start the game, open the link in your usual browser.
 
-This repository contains the playable static build of Prototype 03C. [Credits and notices](./credits.txt).
+This repository contains the playable static build of Prototype 04A. [Credits and notices](./credits.txt).
