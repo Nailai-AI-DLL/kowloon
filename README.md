@@ -1,6 +1,6 @@
 # 九龍寨城　KOWLOON
 
-[![坐入啲 · 204 室](./04a/move-over.jpg)](https://nailai-ai-dll.github.io/kowloon/)
+[![坐入啲 · 204 室](./04a1/move-over.jpg)](https://nailai-ai-dll.github.io/kowloon/)
 
 **[直接試玩 · Play in your browser](https://nailai-ai-dll.github.io/kowloon/)**
 
@@ -40,4 +40,4 @@ On touch screens, drag on the left to move and on the right to look. Tap a promp
 
 Contains Cantonese swearing, unsettling sounds and flickering lights. Reduce flicker and camera bob in Settings. Requires WebGL 2. If the in-app browser cannot start the game, open the link in your usual browser.
 
-This repository contains the playable static build of Prototype 04A. [Credits and notices](./credits.txt).
+This repository contains the playable static build of Prototype 04A.1. [Credits and notices](./credits.txt).
