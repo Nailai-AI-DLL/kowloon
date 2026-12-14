@@ -10,6 +10,24 @@
 
 Hong Kong, 14 March 1989. Six mailboxes on the landing. Knock at the last gate and turn around. Mrs Fung in Flat 204 has kept supper warm for you.
 
+## 開源與共創 · Open source
+
+[遊戲原始碼與建置教學 · Source and build guide](./game/)　·　[故事創作包 · Story kit](./STORY-KIT.md)
+
+Fork 後進入 `game/`，依序執行 `npm ci` 和 `npm run dev`。想換個結局，從 [晚飯劇情](./game/src/dinner.ts) 開始。
+
+## 你會敲哪一扇門？ · Which door would you knock on?
+
+龍津樓二樓有六個信箱。住戶名冊寫到 206，走廊卻還有一道鐵閘。
+
+如果 207 室的門打開了，你會讓誰站在門後？
+
+我想邀請大家從這棟虛構的龍津樓出發，寫自己的故事。你可以畫一頁漫畫，錄一段隔牆聽到的對話，或用自己的程式和素材，做一款只有一間房的遊戲。想不到從哪裡開始，可以先拆開[這封寄給 207 室的信](./STORY-KIT.md)。
+
+作品完成後，歡迎在 X 或 Threads 的遊戲介紹貼文下分享連結。如果想保留謎底，請在劇透前加個提醒。讓大家知道這是你的獨立創作，也請保留原作者與素材來源的標示。
+
+Six mailboxes. The directory ends at 206. Who opens the last gate? Write a story, draw a comic or fork the game and build your own room. Share a link in a reply on X or Threads. Please mark spoilers and distinguish your work from the original.
+
 ## 坐入啲
 
 從主選單選「從第一根釘子接續」直達新章。婆婆叫你坐低食飯。屋企細，長櫈記得留個位。
@@ -40,4 +58,10 @@ On touch screens, drag on the left to move and on the right to look. Tap a promp
 
 Contains Cantonese swearing, unsettling sounds and flickering lights. Reduce flicker and camera bob in Settings. Requires WebGL 2. If the in-app browser cannot start the game, open the link in your usual browser.
 
-This repository contains the playable static build of Prototype 04A.1. [Credits and notices](./credits.txt).
+## 授權 · Licensing
+
+- 原創程式碼採 [MIT](./game/LICENSE)。歡迎修改、重新發佈及商用，請保留授權和著作權聲明。
+- 原創劇情、對白文字及故事創作包採 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.zh-hant)。歡迎改編和商用，請標示 Nailai-AI-DLL《九龍寨城》、附上原作與授權連結並註明變更。
+- 以上授權不涵蓋獨立媒體檔、標誌及第三方作品。請參閱[製作名單](./credits.txt)，發佈前確認素材使用權或換成自己的素材。
+
+Original code is licensed under [MIT](./game/LICENSE). Original story and dialogue text and the story kit are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Commercial adaptations are welcome. Credit [KOWLOON by Nailai-AI-DLL](https://github.com/Nailai-AI-DLL/kowloon), link the license and indicate changes. Separate media, logos and third-party works are excluded from these grants. Check [credits](./credits.txt) and replace assets where needed.
