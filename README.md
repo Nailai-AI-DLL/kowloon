@@ -1,5 +1,9 @@
 # 九龍寨城　KOWLOON
 
+**04A.2《人聲》**　七位角色、53 句全新粵語配音。建議戴耳機遊玩。
+
+Seven voices and 53 newly recorded lines of Cantonese dialogue, synthesized with Fish Audio. Headphones recommended.
+
 [![坐入啲 · 204 室](./04a1/move-over.jpg)](https://nailai-ai-dll.github.io/kowloon/)
 
 **[直接試玩 · Play in your browser](https://nailai-ai-dll.github.io/kowloon/)**

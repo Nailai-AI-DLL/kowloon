@@ -684,16 +684,16 @@ export const takes = {
     kind: 'court',
     duration: 2.547,
     lines: [
-      '阿仔，睇吓條魚熟未呀。',
-      'Son, see if the fish is done, will you?',
-      '儿子，看看鱼熟了没。',
+      '阿女，睇吓條魚熟未呀。',
+      'Sweetie, see if the fish is done, will you?',
+      '女儿，看看鱼熟了没。',
       'ねえ、魚に火が通ったか見ておくれ。',
-      '아들, 생선 다 익었는지 좀 봐.',
+      '딸, 생선 다 익었는지 좀 봐.',
     ],
   },
   fishReply: {
     kind: 'court',
-    duration: 2.197,
+    duration: 2.653,
     lines: [
       '蒸咗成個字喇，仲未熟？',
       'It’s been steaming for five minutes. Still not done?',
@@ -781,7 +781,7 @@ export const takes = {
   },
   shutDoor: {
     kind: 'story',
-    duration: 2.242,
+    duration: 2.368,
     lines: [
       '入嚟先啦。閂埋道門。',
       'Come in first. Shut the door behind you.',
@@ -917,7 +917,7 @@ export const takes = {
   },
   notMe: {
     kind: 'story',
-    duration: 2.157,
+    duration: 2.645,
     lines: [
       '阿媽！佢唔係我嚟㗎！',
       'Mum! That’s not me!',
@@ -1059,7 +1059,7 @@ export const takes = {
   },
   pickUp: {
     kind: 'story',
-    duration: 1.827,
+    duration: 2.941,
     lines: [
       '快啲食啦，唔好掛住望人哋。',
       'Eat up. It’s rude to stare.',
@@ -1108,7 +1108,7 @@ export const takes = {
   },
   washBowl: {
     kind: 'story',
-    duration: 2.448,
+    duration: 3.348,
     lines: [
       '食飽喇？幫婆婆攞隻碗去後面吖。',
       'Finished? Take your bowl out back for me.',
@@ -1119,7 +1119,7 @@ export const takes = {
   },
   noWater: {
     kind: 'story',
-    duration: 1.676,
+    duration: 1.741,
     lines: [
       '今晚停水呀。',
       'The water’s off tonight.',

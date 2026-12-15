@@ -11,7 +11,7 @@ if (process.argv.includes('dist')) {
   server = await preview({ preview: { host: '127.0.0.1', port: 5197, strictPort: true } })
 }
 const base = offline
-  ? pathToFileURL('releases/04A.1/Kowloon.html').href
+  ? pathToFileURL('releases/04A.2/Kowloon.html').href
   : (server?.resolvedUrls?.local[0] ?? process.env.SITE ?? 'http://127.0.0.1:5189/')
 await mkdir('.cache', { recursive: true })
 try {

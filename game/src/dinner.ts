@@ -334,7 +334,7 @@ export class Dinner {
         m.guest = 0
       }
       this.line('washBowl', 12.62)
-      if (age > 15.23) this.next('stand', t)
+      if (age > Math.max(15.23, 12.62 + takes.washBowl.duration + 0.12)) this.next('stand', t)
     } else if (this.phase === 'stand') {
       this.prompt = 'takeBowl'
       this.hint = 'bowlHint'
