@@ -100,6 +100,7 @@ export class Soundscape {
     if (this.ctx) this.main.gain.setTargetAtTime(mute || !this.active ? 0 : vol, this.ctx.currentTime, 0.045)
   }
   reset() {
+    this.inShop = false
     this.pause()
     this.quiet()
     this.hush()
@@ -319,6 +320,27 @@ export class Soundscape {
   }
   get ready() {
     return Promise.all([...Object.values(this.pending), this.tenantReady])
+  }
+  private inShop = false
+  shop() {
+    this.inShop = true
+    if (!this.ctx) return
+    this.hush()
+    this.leaveWorkshop()
+    this.leaveCourt()
+    this.sealed = 1
+    this.indoors.gain.setTargetAtTime(0.13, this.ctx.currentTime, 0.17)
+  }
+  scissors(p: Pos) {
+    if (!this.ctx || !this.active) return
+    const track = this.spatial(p, 1, 0.52)
+    track.panner.panningModel = 'HRTF'
+    const bus = track.filter,
+      pitch = gap(0.9, 1.13)
+    this.ping(2800, 6740, 0.118, 0.24, 0, bus, 'noise', 2.6)
+    this.ping(6300, 1640, 0.069, 0.27, 0.082, bus, 'noise', 1.14)
+    this.ping(2860 * pitch, 2780 * pitch, 0.064, 0.046, 0.093, bus)
+    this.ping(7510 * pitch, 6450 * pitch, 0.036, 0.025, 0.097, bus)
   }
   hush() {
     if (this.nearby && this.ctx) {
@@ -969,7 +991,7 @@ export class Soundscape {
     eye.getWorldDirection(forward)
     up.set(0, 1, 0).applyQuaternion(eye.quaternion)
     l.setOrientation(forward.x, forward.y, forward.z, up.x, up.y, up.z)
-    this.space.update(x, z)
+    this.space.update(x, z, this.inShop ? (z < -12 ? 'supper' : 'corridor') : undefined)
     if (this.cloth && time - this.passerAt > 0.14 && this.passerAt !== -Infinity) {
       this.cloth.gain.gain.setTargetAtTime(0, now, 0.064)
       this.passerAt = -Infinity

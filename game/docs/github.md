@@ -6,15 +6,23 @@
 
 [繁體中文](https://nailai-ai-dll.github.io/kowloon/?lang=zh-Hant)　[English](https://nailai-ai-dll.github.io/kowloon/?lang=en)　[简体中文](https://nailai-ai-dll.github.io/kowloon/?lang=zh-Hans)　[日本語](https://nailai-ai-dll.github.io/kowloon/?lang=ja)　[한국어](https://nailai-ai-dll.github.io/kowloon/?lang=ko)
 
-香港，1989 年 3 月 14 日。龍津樓二樓有六個信箱。敲完走廊盡頭的鐵閘，留意地上的影子。204 室的馮婆婆留了飯給你。
+香港，1989 年 3 月 14 日。龍津樓二樓有六個信箱。敲完走廊盡頭的鐵閘，記得回頭。204 室的馮婆婆留了飯給你。
 
-Hong Kong, 14 March 1989. Six mailboxes on the landing. Knock at the last gate and watch the shadows on the floor. Mrs Fung in Flat 204 has kept supper warm for you.
+Hong Kong, 14 March 1989. Six mailboxes on the landing. Knock at the last gate and turn around. Mrs Fung in Flat 204 has kept supper warm for you.
+
+## 邊個呀？
+
+[晚飯之後 · After supper](https://nailai-ai-dll.github.io/kowloon/?start=04b)
+
+聽到有人叫你，唔好應。走過公廁，在洗手盆前停一停。永安理髮還未打烊。
+
+If someone calls you, don’t answer. Stop by the washbasin on your way through. The barber is still open.
 
 ## 坐入啲
 
-從主選單選「從第一根釘子接續」直達新章。婆婆叫你坐低食飯。屋企細，長櫈記得留個位。
+從主選單選「從第一根釘子接續」直達晚飯章節。婆婆叫你坐低食飯。屋企細，長櫈記得留個位。
 
-Choose **Continue from the first nail** to start the new chapter. Mrs Fung is calling you to supper. Leave some room on the bench.
+Choose **Continue from the first nail** to start at supper. Mrs Fung is calling you to supper. Leave some room on the bench.
 
 [直接進入晚飯章節 · Start at supper](https://nailai-ai-dll.github.io/kowloon/?start=dinner)　·　[永興製衣 · The workshop](https://nailai-ai-dll.github.io/kowloon/?start=door)
 
@@ -40,4 +48,4 @@ On touch screens, drag on the left to move and on the right to look. Tap a promp
 
 Contains Cantonese swearing, unsettling sounds and flickering lights. Reduce flicker and camera bob in Settings. Requires WebGL 2. If the in-app browser cannot start the game, open the link in your usual browser.
 
-This repository contains the playable static build of Prototype 04A.5. [Credits and notices](./credits.txt).
+This repository contains the playable static build of Prototype 04B. [Credits and notices](./credits.txt).

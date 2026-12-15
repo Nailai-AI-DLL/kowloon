@@ -5,9 +5,9 @@ import { dirname, resolve } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import assert from 'node:assert/strict'
 import sharp from 'sharp'
-const out = '.cache/04A.5-site'
+const out = '.cache/04B-site'
 const site = 'https://nailai-ai-dll.github.io/kowloon/'
-const release = resolve('releases/04A.5')
+const release = resolve('releases/04B')
 const allowed =
   /^(?:index\.html|\.nojekyll|(?:ink|seal)\.svg|credits\.txt|wait-for-him\.jpg|assets\/[\w-]+\.(?:js|css)|(?:compact\/)?(?:materials|photographs|scene)\/[\w-]+\.webp|scene\/alley\.(?:bin|json)|sound\/(?:intro|dateAir|missing|two|update|window|tempAir|congrats|cooker|mic|store|clutter|keys|claim|clock|rain|mist|notice|request|thanks|lights|tenants\/[a-zA-Z0-9]+)\.mp3)$/
 const files = (await readdir('dist', { recursive: true })).filter(f => allowed.test(f)).sort()
@@ -21,8 +21,8 @@ for (const f of [
   'sound/thanks.mp3',
 ])
   assert.ok(files.includes(f), f)
-assert.equal(files.filter(n => n.startsWith('sound/tenants/')).length, 123)
-assert.equal(files.filter(n => n.endsWith('.mp3')).length, 144)
+assert.equal(files.filter(n => n.startsWith('sound/tenants/')).length, 138)
+assert.equal(files.filter(n => n.endsWith('.mp3')).length, 159)
 for (const atlas of ['residence', 'wing', 'workshop', 'entry', 'ming']) {
   for (const prefix of ['', 'compact/']) {
     const path = prefix + 'photographs/' + atlas + '.webp'
@@ -44,7 +44,7 @@ for (const f of files) {
       /\/Users\/|gh[pousr]_[a-zA-Z0-9]{24,}|github_pat_|\b127\.0\.0\.1\b|file:\/\/|sourceMappingURL=/,
     )
     if (f === 'index.html') {
-      const title = '九龍寨城 ｜ KOWLOON — 坐入啲'
+      const title = '九龍寨城 ｜ KOWLOON — 邊個呀？'
       assert.ok(s.includes('<title>' + title + '</title>'))
       for (const [, link] of s.matchAll(/(?:src|href)="\.\/([^"]+)"/g)) assert.ok(files.includes(link), link)
       for (const [field, expected] of [

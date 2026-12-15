@@ -53,8 +53,8 @@ export function reflections(c: AudioContext, output: AudioNode) {
   let current = ''
   return {
     input,
-    update(x: number, z: number) {
-      const name = zone(x, z)
+    update(x: number, z: number, override?: keyof typeof rooms) {
+      const name = override ?? zone(x, z)
       if (current === name) return
       const [seconds, dry, wet, hz] = rooms[name]
       const now = c.currentTime

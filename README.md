@@ -1,10 +1,12 @@
 # 九龍寨城　KOWLOON
 
-**04A.5《聽到未》**　貼近鐵閘聽街坊說話，走上天橋聽誰從身旁走過。建議戴耳機遊玩。
+**04B《邊個呀？》**　晚飯之後，永安理髮還亮著燈。聽到有人叫你，唔好應。建議戴耳機遊玩。
 
-Listen through the gates, then step onto the footbridge and hear someone brush past you. Headphones recommended.
+After supper, the barber’s lights are still on. If someone calls you, don’t answer. Headphones recommended.
 
-[![坐入啲 · 204 室](./04a1/move-over.jpg)](https://nailai-ai-dll.github.io/kowloon/)
+[**從晚飯後開始 · Start 04B**](https://nailai-ai-dll.github.io/kowloon/?start=04b)
+
+[![永安理髮 · 04B](./04b/shop.jpg)](https://nailai-ai-dll.github.io/kowloon/?start=04b)
 
 **[直接試玩 · Play in your browser](https://nailai-ai-dll.github.io/kowloon/)**
 
@@ -18,7 +20,7 @@ Hong Kong, 14 March 1989. Six mailboxes on the landing. Knock at the last gate a
 
 [遊戲原始碼與建置教學 · Source and build guide](./game/)　·　[故事創作包 · Story kit](./STORY-KIT.md)
 
-Fork 後進入 `game/`，依序執行 `npm ci` 和 `npm run dev`。想換個結局，從 [晚飯劇情](./game/src/dinner.ts) 開始。
+Fork 後進入 `game/`，依序執行 `npm ci` 和 `npm run dev`。想換個結局，從 [理髮店劇情](./game/src/barber.ts) 開始。
 
 ## 你會敲哪一扇門？ · Which door would you knock on?
 
@@ -34,9 +36,9 @@ Six mailboxes. The directory ends at 206. Who opens the last gate? Write a story
 
 ## 坐入啲
 
-從主選單選「從第一根釘子接續」直達新章。婆婆叫你坐低食飯。屋企細，長櫈記得留個位。
+從主選單選「從第一根釘子接續」直達晚飯章節。婆婆叫你坐低食飯。屋企細，長櫈記得留個位。
 
-Choose **Continue from the first nail** to start the new chapter. Mrs Fung is calling you to supper. Leave some room on the bench.
+Choose **Continue from the first nail** to start at supper. Mrs Fung is calling you to supper. Leave some room on the bench.
 
 [直接進入晚飯章節 · Start at supper](https://nailai-ai-dll.github.io/kowloon/?start=dinner)　·　[永興製衣 · The workshop](https://nailai-ai-dll.github.io/kowloon/?start=door)
 

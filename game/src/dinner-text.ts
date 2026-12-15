@@ -1,4 +1,5 @@
 export const dinnerText = {
+  playBarber: ['晚飯之後', 'After supper', '晚饭之后', '夕食のあと', '저녁 식사 후'],
   enterDinner: ['進入 04A', 'Play 04A', '进入 04A', '04A を開始', '04A 시작'],
   continueDinner: [
     '從第一根釘子接續',

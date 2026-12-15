@@ -11,7 +11,7 @@ if (process.argv.includes('dist')) {
   server = await preview({ preview: { host: '127.0.0.1', port: 5197, strictPort: true } })
 }
 const base = offline
-  ? pathToFileURL('releases/04A.5/Kowloon.html').href
+  ? pathToFileURL('releases/04B/Kowloon.html').href
   : (server?.resolvedUrls?.local[0] ?? process.env.SITE ?? 'http://127.0.0.1:5189/')
 await mkdir('.cache', { recursive: true })
 try {
@@ -37,7 +37,7 @@ try {
   const state = () => p.evaluate(() => document.body.dataset.state)
   await p.goto(base)
   await p.waitForSelector('[data-state=title] #go', { timeout: 45000 })
-  assert.equal(await p.title(), '九龍寨城 ｜ KOWLOON — 坐入啲')
+  assert.equal(await p.title(), '九龍寨城 ｜ KOWLOON — 邊個呀？')
   await p.waitForTimeout(840)
   await shot('hero')
   if (process.argv.includes('hero')) process.exitCode = 0

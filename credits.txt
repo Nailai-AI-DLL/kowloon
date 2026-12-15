@@ -1,5 +1,5 @@
-九龍寨城 ｜ KOWLOON — 坐入啲
-Prototype 04A.5 · 聽到未
+九龍寨城 ｜ KOWLOON — 邊個呀？
+Prototype 04B · 邊個呀？
 
 An original first-person horror vignette inspired by Kowloon Walled City.
 Set on a fictional rainy night in Hong Kong, 14 March 1989.
@@ -57,3 +57,5 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
+
+04B • Cantonese performances generated with Fish Audio Voice Design (barber, child, grandmother, radio).

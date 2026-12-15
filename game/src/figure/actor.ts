@@ -268,6 +268,7 @@ export function reachingArm() {
 // Live acting cues come from the recorded gaze and the chapter clock.
 // When omitted, the review room plays the original looping motions.
 interface Acting {
+  grip?: T.Vector3
   look?: { yaw: number; pitch: number }
   turn?: number
   bite?: number
@@ -354,7 +355,7 @@ export function puppet(layer: Obj, mat: T.Material, index: number) {
     gripPoint = V()
   const stoop = type.stoop
   const seatY = 0.46 / scale + 0.098
-  function pose(action: Motion, u: number, dining = false, cue?: Acting) {
+  function pose(action: Motion, u: number, dining = false, cue?: Acting, point = 0, swing = 0) {
     const phase = u * PI * 2,
       walking = action === 'walk',
       eating = action === 'eat',
@@ -435,6 +436,7 @@ export function puppet(layer: Obj, mat: T.Material, index: number) {
         seated ? lerp(0.083, seatedAnkle, sit) : 0.083 + 0.102 * lift,
         seated ? -0.393 + s * 0.042 : 0.024 - s * stride * 0.245,
       )
+      heel.z += s * swing * 0.13
       const knee = hinge(b, heel, V(s * 0.081, 0, -1), 0.43, 0.432)
       thigh(b, knee)
       calf(knee, heel)
@@ -455,6 +457,14 @@ export function puppet(layer: Obj, mat: T.Material, index: number) {
       } else if (seated) {
         wrist.lerp(V(s * (hip + 0.07), base.y + 0.138, -0.329), sit)
         palm.rotation.set(0.21 + 1.05 * sit, 0, -s * 0.19)
+      }
+      if (cue?.grip && s > 0) {
+        wrist.copy(cue.grip)
+        palm.rotation.x = 1.32
+      }
+      if (s > 0 && point) {
+        wrist.lerp(V(a.x + 0.282, a.y + 0.064, a.z - 0.482), point)
+        palm.rotation.set(1.68 * point, -0.52 * point, 0)
       }
       const elbow = hinge(a, wrist, V(s * (round ? 0.58 : eating ? 0.25 : 0.36), -1, 0.43), 0.314, 0.265)
       arm(a, elbow)

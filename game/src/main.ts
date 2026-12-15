@@ -12,6 +12,19 @@ import { AlleyRenderer } from './renderer'
 import { Soundscape } from './audio'
 import { Walker, type Settings } from './walk'
 
+import { Barber } from './barber'
+const skipShop = new URLSearchParams(location.search).get('start') ?? ''
+const shopLink = ['04b', 'mirror', 'barber', 'album'].includes(skipShop)
+let shop: Barber | undefined,
+  inShop = false
+function startBarber(where = '04b') {
+  turn.reset()
+  shop ??= new Barber(view, walk, sound, prefs, coarse)
+  shop.start(where)
+  inShop = true
+  if (review) Object.assign(window, { shop })
+  $('duckTouch').setAttribute('aria-pressed', 'false')
+}
 type State = 'loading' | 'title' | 'playing' | 'pause' | 'error'
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 const body = document.body,
@@ -127,13 +140,15 @@ function syncLabels() {
   $('go').querySelector('span')!.textContent = t(
     state === 'pause'
       ? 'resume'
-      : atDinner
-        ? 'enterDinner'
-        : atDoor
-          ? 'enterDoor'
-          : at204
-            ? 'enter204'
-            : 'start',
+      : shopLink
+        ? 'playBarber'
+        : atDinner
+          ? 'enterDinner'
+          : atDoor
+            ? 'enterDoor'
+            : at204
+              ? 'enter204'
+              : 'start',
   )
   $('help').textContent = t(helpID)
   lastPrompt = undefined
@@ -216,6 +231,9 @@ function pause() {
   if (document.pointerLockElement) document.exitPointerLock()
 }
 function title() {
+  if (shop) shop.photo.hidden = true
+  inShop = false
+  spoken = lastPrompt = undefined
   life.reset()
   turn.reset()
   change('title')
@@ -296,7 +314,8 @@ function enter(door = atDoor, dinner = atDinner) {
   change('playing')
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
   if (!view.landing.pose.bridge.done) sound.resume()
-  if (fresh && !dinner)
+  if (fresh && shopLink) startBarber(skipShop)
+  else if (fresh && !dinner)
     help(door ? 'doorHint' : at204 ? 'goBack' : at207 ? 'faceBack' : coarse ? 'touch' : 'help', 5.75)
   if (!coarse) {
     if (canvas.requestPointerLock) {
@@ -331,6 +350,13 @@ function inspectPhoto(side: number) {
 }
 function act() {
   if (turn.active || state !== 'playing' || cooldown > time) return
+  if (inShop && shop) {
+    if (shop.stage === 'end') {
+      if (document.pointerLockElement) document.exitPointerLock()
+      title()
+    } else shop.act()
+    return
+  }
   if (view.landing.pose.bridge.done) {
     if (document.pointerLockElement) document.exitPointerLock()
     title()
@@ -484,7 +510,7 @@ function hud() {
 function events() {
   bindSettings()
   $('go').onclick = () => enter()
-  $('chapter').hidden = at207 || at204 || atDoor || atDinner
+  $('chapter').hidden = shopLink || at207 || at204 || atDoor || atDinner
   $('chapter').onclick = () => enter(false, true)
   $('leave').onclick = title
   $('backToTitle').onclick = act
@@ -629,6 +655,14 @@ function run(now: number) {
   if (idle && now - previous < (state === 'pause' ? 96 : 31)) return
   const dt = Math.min(0.065, (now - previous) / 1000)
   previous = now
+  if (inShop && shop) {
+    if (!idle) {
+      time += dt
+      shop.tick(dt)
+    }
+    shop.draw()
+    return
+  }
   if (state === 'title') {
     time += dt
     panX += (mx - panX) * dt * 2.2
@@ -705,6 +739,10 @@ function run(now: number) {
       } catch {
         /* Session only. */
       }
+    }
+    if (view.landing.pose.bridge.done) {
+      startBarber()
+      return
     }
     walk.upstairsOpen = homes.passable
     walk.homeOpen = homes.flat.open

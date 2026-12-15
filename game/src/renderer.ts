@@ -200,7 +200,7 @@ export class AlleyRenderer {
     const loader = new T.TextureLoader()
     const mobile = matchMedia('(pointer: coarse)').matches
     const prefix = mobile && !window.kowloonFiles ? 'compact/' : ''
-    const library = new Map<string, T.Texture>()
+    const library = this.library
     const materials = new Map<string, T.ShaderMaterial>()
     const paths = new Set(['scene/lightmap', 'scene/market-light', 'materials/stucco'])
     for (const part of this.layout.batches) {
@@ -344,6 +344,16 @@ export class AlleyRenderer {
     progress(0.89)
     await this.gl.compileAsync(this.scene, this.eye)
     progress(1)
+  }
+  library = new Map<string, T.Texture>()
+  drawShop(scene: T.Scene, time: number, exposure: number, fade: number) {
+    this.common.uBridge.value.set(0, 0, 0, fade)
+    this.common.uExposure.value = exposure
+    this.common.uTime.value = time
+    this.gl.setRenderTarget(this.color)
+    this.gl.render(scene, this.eye)
+    this.gl.setRenderTarget(null)
+    this.screen.render(this.gl)
   }
   draw(time: number, light: number, exposure = 1, flashDirection?: T.Quaternion) {
     const { gl, scene, eye, common: u, reflection, flash } = this
