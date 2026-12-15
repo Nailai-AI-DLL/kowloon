@@ -1,3 +1,4 @@
+import { doorClarity } from './acoustics'
 import { clips } from './episode'
 import { Dinner } from './dinner'
 import { Tailor, speakerFor } from './tailor'
@@ -50,6 +51,7 @@ export type Noise =
   | 'creak'
 export type HouseAudio = {
   neighbour(id: Anecdote, p: XYZ, story: boolean): void
+  passBy?(t: number, x: number, z: number, listenerX: number): void
   court?(x: number, flight: number, open: number, ending: number): void
   tailor?(x: number, speeds: number[], fan: number, tape: boolean, closed: number): void
   hush(): void
@@ -168,6 +170,7 @@ export function acousticPath(p: XYZ, x: number, y: number, z: number, opened: nu
 // One voice in focus at a time. Each household has its own cooldown, vocabulary
 // and chance of hearing someone at the door. Clocks use gameplay time only.
 export class Residents {
+  private overheard = false
   private later = homes.map(() => 0)
   private recent: Take[] = []
   private lastHome = -1
@@ -178,7 +181,7 @@ export class Residents {
   private answerAfter = new Map<number, number>()
   private nextComplaint = 0
   private next = -1
-  private exchange?: { at: number; p: XYZ; lines: Take[] }
+  private exchange?: { listening?: boolean; at: number; p: XYZ; lines: Take[] }
   private line?: Line
   private note?: { id: Message; until: number }
   private events: Event[] = []
@@ -376,7 +379,7 @@ export class Residents {
     for (let i = 0; i < 22; i++)
       this.effect(this.final + i * strideTime, 'wetStep', [
         (i % 2 ? 1 : -1) * 0.109,
-        2.032,
+        2.032 - 0.207 * Math.max(0, 4 - i),
         -34.276 - 0.576 * i,
       ])
   }
@@ -455,14 +458,14 @@ export class Residents {
         main ||
         this.spoken.length ||
         this.line?.story ||
-        path.distance < 1.013 ||
+        (exchange.listening ? path.distance > 1.54 : path.distance < 1.013) ||
         path.distance > 4.6 ||
-        t < this.quietUntil
+        (!exchange.listening && t < this.quietUntil)
       )
         this.exchange = undefined
       else if (t >= exchange.at && !this.line) {
         const reply = exchange.lines.shift()!
-        this.out(reply, exchange.p, t, false, true)
+        this.out(reply, exchange.p, t, false, !exchange.listening)
         exchange.at = t + duration(reply) + 0.4
         if (!exchange.lines.length) this.exchange = undefined
       }
@@ -587,9 +590,28 @@ export class Residents {
         path.level = (0.97 - 0.52 * ease((path.distance - 2) / 11)) * (1 - 0.65 * covered)
         path.cutoff = 4700 / (1 + 0.043 * path.distance * path.distance + covered * 4.6)
       }
+      const behindDoor =
+        !a.story && a.p[2] < -34 && Math.abs(a.p[0]) > 0.9 && Math.abs(a.p[0]) < 1.5 && x < 1.25
+      if (behindDoor) {
+        const clear = doorClarity(a.p[0] - x, a.p[2] - z)
+        path.cutoff = Math.min(path.cutoff, 720 + 4960 * clear)
+        path.level *= 0.66 + 0.34 * clear
+      }
       const near = path.distance < 1.013 && a.shy && t - a.start > 0.326
       if (!a.story && (near || path.level < 0.075 || (main && d > 8.45))) {
         this.hush(t, 1.433)
+        if (
+          near &&
+          behindDoor &&
+          !main &&
+          !this.wait &&
+          !this.overheard &&
+          kind(a.id) === 'talk' &&
+          a.id !== 'hush'
+        ) {
+          this.overheard = true
+          this.exchange = { listening: true, at: t + 1.47, p: a.p, lines: ['hush'] }
+        }
       } else {
         a.level = (a.story ? 1 : path.level) * (main ? 0.43 : 1)
         cut = a.id === 'mimic' ? 9400 : a.story ? 3900 : path.cutoff
@@ -609,7 +631,10 @@ export class Residents {
     if (this.events.length)
       this.events = this.events.filter(e => {
         if (e.at > t) return true
-        this.sound.domestic(e.effect, e.p)
+        this.sound.domestic(
+          e.effect,
+          e.effect === 'sigh' && p.arrival > 6 && p.arrival < 7 ? [x - 0.42, y - 0.04, z - 0.32] : e.p,
+        )
         return false
       })
     const veil = this.wait

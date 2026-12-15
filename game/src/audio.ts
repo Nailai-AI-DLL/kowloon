@@ -1,3 +1,4 @@
+import { reflections } from './acoustics'
 import { wing, tenement } from './plan'
 import { machines, workProps } from './machine-plan'
 import { takes } from './takes'
@@ -56,7 +57,11 @@ export class Soundscape {
   private filtered = 0
   private motorOn = true
   private veil = 0
-  private echo!: ConvolverNode
+  private echo!: GainNode
+  private space!: ReturnType<typeof reflections>
+  private cloth?: Track
+  private passerAt = -Infinity
+
   private white!: AudioBuffer
   private tv!: Track
   private tvNoise!: Track
@@ -105,6 +110,8 @@ export class Soundscape {
     this.noiseAt = this.nextTick = this.lastFlicker = this.rattle = this.clatter = this.dripTime = 0
     this.previousTaps = this.taps = this.stepIndex = 0
     if (this.ctx) {
+      this.passerAt = -Infinity
+      this.cloth?.gain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.015)
       this.leaveWorkshop()
       this.leaveCourt()
       this.tvNoise.gain.gain.setTargetAtTime(0.016, this.ctx.currentTime, 0.035)
@@ -122,22 +129,11 @@ export class Soundscape {
       limiter.knee.value = 12
       limiter.ratio.value = 5
       this.main.connect(limiter).connect(c.destination)
-      this.echo = c.createConvolver()
-      const impulse = c.createBuffer(2, Math.round(c.sampleRate * 1.86), c.sampleRate)
-      for (let ch = 0; ch < 2; ch++) {
-        const buf = impulse.getChannelData(ch)
-        for (let i = 0; i < buf.length; i++) {
-          const x = i / c.sampleRate
-          buf[i] = x < 0.019 ? 0 : gap(-1, 1) * Math.exp(-4.53 * x)
-        }
-      }
-      this.echo.buffer = impulse
+      this.space = reflections(c, this.main)
+      this.echo = this.space.input
       this.indoors = c.createGain()
       this.indoors.connect(this.main)
       this.indoors.connect(this.echo)
-      const tail = c.createGain()
-      tail.gain.value = 0.293
-      this.echo.connect(tail).connect(this.main)
       this.white = c.createBuffer(1, c.sampleRate * 3, c.sampleRate)
       const samples = this.white.getChannelData(0)
       for (let i = 0; i < samples.length; i++) samples[i] = gap(-1, 1)
@@ -186,6 +182,18 @@ export class Soundscape {
       this.osc(this.upperFan.filter, 82, 0.115, 'triangle')
       this.upstairsWater = constant([-0.771, 2.06, -40.71], 0, 2674, 0.59, 0.757)
       this.hallNoise = constant(tenement.tv, 0, 2589, 0.68, 0.737)
+      for (const source of [
+        this.water,
+        this.voice,
+        this.radio,
+        this.tv,
+        this.diningTV,
+        this.upperFan,
+        this.ceilingFan,
+        this.kitchenBed,
+        this.airline,
+      ])
+        source.panner.panningModel = 'HRTF'
       this.roomVoice = this.spatial(tenement.entry, 0, 1.32)
       this.roomVoice.panner.panningModel = 'HRTF'
       this.roomVoice.filter.Q.value = 0.38
@@ -326,7 +334,16 @@ export class Soundscape {
     if (!this.ctx) return
     this.hush()
     const pan = this.roomVoice.panner
-    pan.setPosition(...p)
+    for (const a of [pan.positionX, pan.positionZ]) a.cancelScheduledValues(this.ctx.currentTime)
+    pan.positionX.setValueAtTime(p[0], this.ctx.currentTime)
+    pan.positionY.value = p[1]
+    pan.positionZ.setValueAtTime(p[2], this.ctx.currentTime)
+    if (id === 'mimic') {
+      // By the end of the turn the player faces +Z, so right is -X.
+      const now = this.ctx.currentTime
+      pan.positionX.linearRampToValueAtTime(p[0] + 0.1, now + 0.81)
+      pan.positionZ.linearRampToValueAtTime(p[2] + 0.167, now + 0.81)
+    }
     const atWindow = id !== 'clock' && id !== 'rain' && id !== 'mist' && takes[id].kind === 'court'
     const across = id === 'homeMing' || id === 'washUp'
     pan.refDistance = across ? 6.3 : atWindow ? 5.6 : story ? 3.37 : 1.12
@@ -366,6 +383,22 @@ export class Soundscape {
     this.stairBed.gain.setTargetAtTime(0.047 * (1 - 0.923 * veil) * (1 - this.sealed), now, 0.175)
     this.motorOn = fan
     this.veil = veil
+  }
+  passBy(t: number, x: number, z: number, listenerX: number) {
+    if (!this.ctx || !this.active) return
+    const now = this.ctx.currentTime
+    if (!this.cloth) {
+      this.cloth = this.spatial([x, 3.32, z], 0, 0.78)
+      this.cloth.panner.panningModel = 'HRTF'
+      this.loop(this.cloth.filter, 1985, 0.81)
+      this.loop(this.cloth.filter, 572, 1.6)
+    }
+    this.passerAt = t
+    const near = Math.exp(-((x - listenerX) ** 2) / 0.69)
+    this.cloth.panner.setPosition(x, 3.32 + 0.041 * Math.sin(t * 15), z)
+    this.cloth.filter.frequency.setTargetAtTime(1680 + 6040 * near, now, 0.035)
+    this.cloth.gain.gain.setTargetAtTime(near * (0.103 + 0.061 * Math.sin(t * 15)), now, 0.038)
+    if (this.heldLine?.id === 'grateful') this.roomVoice.panner.setPosition(x, 3.47, z)
   }
   private courtSources(): CourtSound {
     // The grated drain is below the bridge, the compressor above the kitchen
@@ -623,6 +656,33 @@ export class Soundscape {
     const track = this.spatial(p, 1, 1.43)
     if (this.workshopEffect(effect, track)) return
     const bus = track.filter
+    if (
+      [
+        'wetStep',
+        'step',
+        'timber',
+        'rattle',
+        'rustle',
+        'knuckle',
+        'breaker',
+        'chain',
+        'scrape',
+        'china',
+        'splash',
+        'drop',
+        'slosh',
+        'lock',
+        'click',
+        'hiss',
+      ].includes(effect)
+    )
+      track.panner.panningModel = 'HRTF'
+    if (effect === 'wetStep' && p[2] < -33 && p[0] < 1) {
+      const progress = unit((-p[2] - 34.276) / 12.096)
+      track.panner.refDistance = 2.18
+      track.panner.rolloffFactor = 1.02
+      bus.frequency.value = 980 + 8750 * progress * progress
+    }
     if (effect === 'buzz') {
       for (let j = 0; j < 4; j++) {
         this.ping(214 + j * 219, 269 + j * 257, 0.51, 0.016 / (j + 1), 0, bus, 'triangle')
@@ -909,7 +969,18 @@ export class Soundscape {
     eye.getWorldDirection(forward)
     up.set(0, 1, 0).applyQuaternion(eye.quaternion)
     l.setOrientation(forward.x, forward.y, forward.z, up.x, up.y, up.z)
+    this.space.update(x, z)
+    if (this.cloth && time - this.passerAt > 0.14 && this.passerAt !== -Infinity) {
+      this.cloth.gain.gain.setTargetAtTime(0, now, 0.064)
+      this.passerAt = -Infinity
+    }
     if (this.sealed === 1) return
+    // Sound leaking through the doorway and the kitchen partition.
+    const throughDoor = 1 / (1 + 2.1 * (z + 41.97) ** 2)
+    const throughKitchen = x < 4.78 ? 1 / (1 + 2.5 * (z + 40.92) ** 2) : z < -42.07 ? 0.035 : 1
+    const aperture = x > 1.25 ? 1 : flat ? 0.16 + 0.84 * throughDoor : 0.07
+    this.kitchenBed.filter.frequency.setTargetAtTime(440 + 7900 * throughKitchen * aperture, now, 0.09)
+    this.ceilingFan.filter.frequency.setTargetAtTime(580 + 6300 * aperture, now, 0.09)
     const warm = flat ? Math.min(1, Math.max(0, (x - 0.68) * 0.7)) : 0
     this.diningTV.gain.gain.setTargetAtTime(tv ? 0.032 * warm : 0, now, 0.06)
     this.ceilingFan.gain.gain.setTargetAtTime(
@@ -917,7 +988,11 @@ export class Soundscape {
       now,
       0.15,
     )
-    this.kitchenBed.gain.gain.setTargetAtTime(warm * burner * 0.053, now, 0.17)
+    this.kitchenBed.gain.gain.setTargetAtTime(
+      warm * burner * 0.053 * (0.27 + 0.73 * throughKitchen),
+      now,
+      0.17,
+    )
     this.upperFan.gain.gain.setTargetAtTime(
       this.motorOn ? (0.144 + 0.031 * Math.cos(7.2 * time)) * (1 - this.veil) : 0,
       now,
@@ -940,6 +1015,7 @@ export class Soundscape {
     if (time > this.nextTick) {
       for (const t of [this.tv, ...this.sources]) {
         const dist = Math.abs(t.panner.positionZ.value - z)
+        if (t === this.kitchenBed || t === this.ceilingFan) continue
         t.filter.frequency.setTargetAtTime(Math.min(15600, 19600 / (1 + dist * dist * 0.069)), now, 0.11)
       }
       this.nextTick = time + 0.093

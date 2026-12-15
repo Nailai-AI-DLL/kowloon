@@ -84,7 +84,7 @@ const streamVertex = /*glsl*/ `
    float h=1.-uv.y;
    vec3 p=position;
    float pulse=sin(h*42.-t*32.)+.4*sin(h*82.-t*55.);
-   p.xz*=sqrt(flow)*(.75+.042*pulse+.03*sin(uv.x*31.4+t*17.));
+   p.xz*=sqrt(flow)*(.66+.042*pulse+.03*sin(uv.x*31.4+t*17.));
    p.x+=h*h*.0028*pulse;
    p.y-=pow(1.-flow,4.)*.34;
    vUv=uv;
@@ -98,6 +98,8 @@ const streamFragment = /*glsl*/ `
  varying vec2 vUv;
  varying vec3 ray,n;
  uniform float t,flow,power,torch;
+ uniform sampler2D backdrop;
+ uniform vec2 size;
  void main(){
    float s=sin(73.*vUv.y+t*62.+vUv.x*9.);
    vec3 N=normalize(n+vec3(.07*s,.22*s,.11*cos(38.*vUv.y+t*32.)));
@@ -105,31 +107,57 @@ const streamFragment = /*glsl*/ `
    float edge=pow(1.-abs(dot(normalize(ray),N)),3.);
    float glint=pow(max(0.,1.-abs(r.x+.33)),14.);
    vec3 c=vec3(.036,.068,.075)+vec3(.38,.52,.55)*(edge+glint)+vec3(1.,.33,.095)*power*pow(max(r.z,0.),8.)+torch*.16;
-   gl_FragColor=vec4(c,sqrt(flow)*(.29+.5*edge+.22*glint));
+   vec2 screen=gl_FragCoord.xy/size;
+   vec3 behind=texture2D(backdrop,screen+vec2(r.x*.012,N.y*.009)).rgb;
+   c=mix(behind*vec3(.76,.92,.96),c,.13+.44*edge+.31*glint);
+   gl_FragColor=vec4(c,sqrt(flow)*.94);
  }
 `
 const bowlFragment = /*glsl*/ `
  varying vec2 vUv;
  varying vec3 ray;
  uniform float t,flow,power,torch,age;
+ uniform sampler2D stain;
  void main(){
    vec2 q=vUv-.5;
-   float d=length(q+vec2(.023,-.023));
-   float noise=sin(43.*q.x+t*4.)*cos(37.*q.y-t*3.);
+   vec2 impact=q+vec2(.023,-.023);
+   float d=length(impact);
+   float radius=length(q);
+   float edge=smoothstep(.476,.502,radius);
+   vec2 slope=vec2(0.);
+   for(int i=0;i<4;i++){
+     float j=float(i);
+     vec2 center=impact+.041*vec2(sin(8.*j+t*3.1),cos(13.*j-t*4.7));
+     float l=length(center);
+     float phase=l*(64.+19.*j)-t*(16.+j*3.7);
+     slope+=flow*normalize(center+.0001)*(.082*sin(phase)+.033*sin(phase*1.67))*exp(-l*5.);
+   }
    float front=age-d*1.15;
-   float wave=flow*sin(81.*d-t*20.+noise*1.45)*exp(-6.*d);
-   if(front>0.)wave+=.46*exp(-front*7.-d*3.)*sin(front*42.);
-   float edge=smoothstep(.466,.502,length(q));
-   vec2 slope=normalize(q+.0001)*(wave*.26-edge*.19)+.023*vec2(noise,sin(q.y*55.+t));
+   if(front>0.)slope+=normalize(impact+.0001)*.18*exp(-front*8.-d*3.)*sin(front*42.);
+   slope-=normalize(q+.0001)*edge*.21;
    vec3 N=normalize(vec3(slope.x,1.,-slope.y));
-   vec3 r=reflect(-normalize(ray),N);
-   float fres=.045+.955*pow(1.-max(0.,dot(N,normalize(ray))),4.);
-   float strip=exp(-abs(r.x+.27+r.z*.22)*45.);
-   vec3 sky=vec3(.17,.31,.34)*(.62+.22*noise+strip*3.)+vec3(3.,.65,.19)*power*pow(max(0.,r.y),12.);
-   float foam=flow*exp(-28.*d)*(.71+.35*sin(56.*t+noise*9.));
-   vec3 bed=vec3(.015,.031,.025)*(.64+.36*noise)+vec3(.038,.012,.004)*power*(.45+q.x);
-   bed+=vec3(.11,.075,.048)*smoothstep(.38,.49,length(q))*smoothstep(-.4,.24,q.y);
-   gl_FragColor=vec4(mix(bed,sky,fres)+foam*.55+torch*(.042+.15*strip)+edge*.029,.84+fres*.16);
+   vec3 V=normalize(ray),r=reflect(-V,N);
+   float fres=.035+.965*pow(1.-max(0.,dot(N,V)),4.);
+   float strip=exp(-abs(r.x+.29+r.z*.21)*49.);
+   vec3 sky=vec3(.18,.29,.32)*(.42+strip*3.1)+vec3(2.6,.54,.12)*power*pow(max(0.,r.y),15.);
+   vec2 floorUV=q+.13*refract(-V,N,.75).xz*vec2(1.,-1.)+.48*slope;
+   float mottling=texture2D(stain,floorUV*.71+.5).g*2.-.38;
+   // Submerged drain, seen through the same moving normals as the basin.
+   vec2 drain=floorUV-vec2(.044,-.022);
+   float ring=length(drain);
+   vec2 holes=mod(drain+.025,.05)-.025;
+   float perforated=(1.-smoothstep(.009,.016,length(holes)))*(1.-smoothstep(.083,.09,ring));
+   float wall=smoothstep(.32,.53,length(floorUV));
+   vec3 bed=mix(vec3(.012,.021,.018),vec3(.078,.049,.025),wall)*(.76+.16*mottling);
+   bed+=power*vec3(.048,.009,.003)*(.55+q.x);
+   bed=mix(bed,vec3(.068,.061,.045)*(.71+mottling),1.-smoothstep(.105,.113,ring));
+   bed*=1.-.94*perforated;
+   bed+=.036*exp(-abs(ring-.111)*280.);
+   bed*=.5+.5*smoothstep(.0,.146,.5-radius);
+   vec2 spray=impact*1.29+slope*.043;
+   float bubbles=texture2D(stain,spray+vec2(t*.12,.28)).g+texture2D(stain,spray*1.63-vec2(.1,t*.09)).r;
+   float foam=flow*exp(-37.*d)*(.11+.59*smoothstep(.4,.86,bubbles));
+   gl_FragColor=vec4((mix(bed,sky,fres)+foam+edge*.019)*(.26+.74*power)+torch*(.017+.073*strip),.97);
  }
 `
 export class MarketRender {
@@ -140,6 +168,8 @@ export class MarketRender {
   private visible = new T.Frustum()
   private glass: T.Mesh
   private group = new T.Group()
+  private tapBounds = new T.Sphere(new T.Vector3(1.28, 0.9, -15.55), 0.36)
+  private rimMaterial = new T.MeshBasicMaterial({ color: 0x574436 })
   private stream: T.Mesh
   private flies: T.Points
   private waterDrops: T.Points
@@ -223,10 +253,7 @@ export class MarketRender {
     )
     pool.position.set(1.29, 0.752, -15.543)
     pool.rotation.x = -Math.PI / 2
-    const rim = new T.Mesh(
-      new T.TorusGeometry(0.217, 0.003, 8, 64),
-      new T.MeshBasicMaterial({ color: 0x947358 }),
-    )
+    const rim = new T.Mesh(new T.TorusGeometry(0.217, 0.003, 8, 64), this.rimMaterial)
     rim.position.set(1.29, 0.754, -15.543)
     rim.rotation.x = -Math.PI / 2
     this.group.add(rim)
@@ -277,6 +304,7 @@ export class MarketRender {
     this.u.t.value = t
     this.u.open.value = open
     this.u.flow.value = flow
+    this.rimMaterial.color.setHex(0x574436).multiplyScalar(0.21 + 0.79 * power + 0.41 * torch)
     this.u.power.value = power
     this.u.torch.value = torch
     this.u.glimpse.value = glimpse
@@ -360,9 +388,16 @@ export class MarketRender {
     this.visible.setFromProjectionMatrix(
       this.transform.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
     )
-    if (!this.visible.intersectsBox(this.curtainBox)) return
+    if (
+      !this.visible.intersectsBox(this.curtainBox) &&
+      !(this.stream.visible && this.visible.intersectsSphere(this.tapBounds))
+    )
+      return
+    const flowing = this.stream.visible
+    this.stream.visible = false
     gl.setRenderTarget(this.screen)
     gl.render(scene, camera)
+    this.stream.visible = flowing
     this.glass.visible = true
   }
 }

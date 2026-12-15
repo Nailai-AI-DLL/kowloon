@@ -247,6 +247,7 @@ export class Passage {
         const first = this.again < Infinity ? 11 : 10
         const stride = first + (elapsed - 0.22) / 0.414
         b.guest = walkIn - step * Math.min(25, stride)
+        if (stride < 19) this.sound.passBy?.(t, b.guest, axis + 0.28 + 0.045 * Math.sin(stride * Math.PI), x)
         while (b.footprints <= Math.min(25, stride)) this.tread(b.footprints, t)
         b.hold = (b.hold || !b.sealed) && b.guest > x - 0.66 && stride < 14
         if (!b.hold) b.stop = 23.681

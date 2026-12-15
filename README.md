@@ -1,8 +1,8 @@
 # 九龍寨城　KOWLOON
 
-**04A.4《有嘢郁》**　敲響 207 室的鐵閘，聽腳步聲從樓梯口逼近。建議戴耳機遊玩。
+**04A.5《聽到未》**　貼近鐵閘聽街坊說話，走上天橋聽誰從身旁走過。建議戴耳機遊玩。
 
-Knock on the iron gate of 207 and listen as footsteps climb the stairs. Headphones recommended.
+Listen through the gates, then step onto the footbridge and hear someone brush past you. Headphones recommended.
 
 [![坐入啲 · 204 室](./04a1/move-over.jpg)](https://nailai-ai-dll.github.io/kowloon/)
 

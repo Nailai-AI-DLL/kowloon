@@ -79,7 +79,23 @@ export class AlleyRenderer {
   slosh = new Slosh()
   room = new T.Vector4(1, 1, 1, 0)
   haunting = new T.Vector4()
+  contacts = Array.from({ length: 12 }, () => new T.Vector4(0, 0, 0, 0))
+  dress(root: T.Group) {
+    root.traverse(o => {
+      if (!(o instanceof T.Mesh)) return
+      const old = o.material as T.MeshBasicMaterial
+      o.material = new T.ShaderMaterial({
+        uniforms: { ...this.common, uPigment: { value: old.color } },
+        defines: { FLAT: 1, LOOSE: 1 },
+        side: old.side,
+        vertexShader: vertex,
+        fragmentShader: fragment,
+      })
+      old.dispose()
+    })
+  }
   private common = {
+    uContact: { value: this.contacts },
     uWater: { value: this.slosh.value },
     uRoom: { value: this.room },
     uHaunt: { value: this.haunting },

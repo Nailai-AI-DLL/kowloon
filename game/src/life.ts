@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import type { AlleyRenderer } from './renderer'
 import type { HouseAudio, Noise, Residents } from './residents'
 import { inside, type XYZ } from './plan'
@@ -51,7 +52,7 @@ function part(g: T.Group, geo: T.BufferGeometry, color: number, x = 0, y = 0, z 
   return m
 }
 function box(g: T.Group, c: number, w: number, h: number, d: number, x = 0, y = 0, z = 0) {
-  return part(g, new T.BoxGeometry(w, h, d), c, x, y, z)
+  return part(g, new RoundedBoxGeometry(w, h, d, 1, Math.min(0.009, Math.min(w, h, d) * 0.22)), c, x, y, z)
 }
 function drum(g: T.Group, c: number, r: number, h: number, y: number) {
   return part(g, new T.CylinderGeometry(r, r * 0.96, h, 16), c, 0, y)
@@ -81,12 +82,44 @@ function loose(root: T.Group) {
     [-0.37, -43.38],
   ]) {
     const can = add('can', [x, 2.019, z], 'rattle', 0.335)
-    drum(can, 0x853420, 0.034, 0.116, 0)
+    const tab = part(can, new T.TorusGeometry(0.009, 0.002, 5, 12), 0xc0bba2, 0, -0.062, 0.005)
+    tab.rotation.x = Math.PI / 2
+    tab.scale.y = 1.55
+    for (const y of [-0.06, 0.06])
+      part(can, new T.TorusGeometry(0.034, 0.0019, 5, 22), 0xb5ab95, 0, y).rotation.x = Math.PI / 2
+    drum(can, 0x953420, 0.034, 0.116, 0)
     for (const y of [-0.058, 0.058]) drum(can, 0x868579, 0.035, 0.006, y)
     for (const y of [-0.032, -0.023, 0.029]) drum(can, 0xb49c65, 0.0346, 0.004, y)
   }
   const stool = add('stool', [0.52, 1.985, -41.13], 'scrape', 0.408)
-  box(stool, 0x832418, 0.287, 0.048, 0.268, 0, 0.284)
+  const seat = new T.Shape()
+  seat.moveTo(-0.12, -0.134)
+  seat.lineTo(0.12, -0.134)
+  seat.quadraticCurveTo(0.144, -0.134, 0.144, -0.11)
+  seat.lineTo(0.144, 0.11)
+  seat.quadraticCurveTo(0.144, 0.134, 0.12, 0.134)
+  seat.lineTo(-0.12, 0.134)
+  seat.quadraticCurveTo(-0.144, 0.134, -0.144, 0.11)
+  seat.lineTo(-0.144, -0.11)
+  seat.quadraticCurveTo(-0.144, -0.134, -0.12, -0.134)
+  for (let i = -1; i <= 1; i++) {
+    const hole = new T.Path()
+    hole.absellipse(i * 0.046, 0, 0.006, 0.051, 0, Math.PI * 2, true, 0)
+    seat.holes.push(hole)
+  }
+  part(
+    stool,
+    new T.ExtrudeGeometry(seat, { depth: 0.022, bevelSize: 0.003, bevelThickness: 0.004, bevelSegments: 3 }),
+    0x79301e,
+    0,
+    0.283,
+  ).rotation.x = -Math.PI / 2
+  for (const s of [-1, 1]) {
+    box(stool, 0x742417, 0.242, 0.036, 0.016, 0, 0.267, s * 0.112)
+    box(stool, 0x742417, 0.016, 0.036, 0.226, s * 0.119, 0.267)
+    box(stool, 0x872916, 0.228, 0.023, 0.02, 0, 0.104, s * 0.104)
+    box(stool, 0x872916, 0.02, 0.023, 0.211, s * 0.111, 0.114)
+  }
   for (const s of [-1, 1])
     for (const d of [-1, 1])
       box(stool, 0x69180e, 0.042, 0.273, 0.04, 0.108 * s, 0.139, 0.098 * d).rotation.z = 0.096 * s
@@ -98,6 +131,10 @@ function loose(root: T.Group) {
   const carton = add('box', [-0.525, 1.99, -35.79], 'rustle', 0.44)
   box(carton, 0x685039, 0.305, 0.202, 0.218, 0, 0.101)
   box(carton, 0x8a7650, 0.045, 0.205, 0.22, 0, 0.103)
+  for (const side of [-1, 1]) {
+    box(carton, 0x73593f, 0.141, 0.006, 0.212, 0.074 * side, 0.202, 0).rotation.z = 0.037 * side
+    box(carton, 0x483526, 0.004, 0.195, 0.004, 0.144 * side, 0.101, 0.108)
+  }
   const spool = add('spool', [28.6, 2.012, -41.48], 'drop', 0.35)
   drum(spool, 0x9a1512, 0.026, 0.071, 0)
   for (const y of [-0.037, 0.037]) drum(spool, 0xc0996b, 0.031, 0.006, y)
@@ -146,6 +183,7 @@ export class Life {
     box(this.hanger, 0x635344, 0.008, 0.008, 0.384, 0, -0.116)
     part(this.hanger, new T.TorusGeometry(0.028, 0.004, 5, 12, 4.4), 0x635344, 0, 0.018).rotation.y =
       Math.PI / 2
+    view.dress?.(this.root)
     this.reset()
   }
   reset() {
@@ -163,6 +201,7 @@ export class Life {
       o.g.position.set(...o.p)
       o.g.rotation.x = 0
     }
+    this.view.contacts?.forEach(c => c.set(0, 0, 0, 0))
     this.view.landing.fanAngle = 0
     this.hanger.rotation.x = 0
     this.quiet = false
@@ -233,7 +272,10 @@ export class Life {
     const speed = Math.hypot(x - this.oldX, z - this.oldZ) / dt
     this.oldX = x
     this.oldZ = z
-    if (!this.root.visible) return
+    if (!this.root.visible) {
+      v.contacts?.forEach(c => (c.z = 0))
+      return
+    }
     this.levers.forEach((g, i) => {
       g.rotation[i === 2 ? 'x' : 'z'] = this.on[i] ? -0.33 : 0.39
       g.visible = x > 1.22
@@ -301,6 +343,38 @@ export class Life {
         if (x < 1 && !homes.answered && this.odds.try('reply', 0.2, t, quiet)) this.reply = t + 1.12
       }
     }
+    // Keep floor occlusion attached to moving props, including individual feet.
+    const bucket = v.contacts[11]
+    if (pose.bucket === 'floor') bucket.set(6.72, -41.685, 3.22, 3.22)
+    else if (pose.bucket === 'placed') bucket.set(7.353, -41.607, 3.22, 3.22)
+    else if (pose.bucket === 'basin') bucket.set(26.199, -40.09, 3.22, 3.22)
+    else bucket.z = 0
+    this.objects.forEach(({ kind, g }, i) => {
+      const size =
+        kind === 'stool'
+          ? 0.305
+          : kind === 'box'
+            ? 0.228
+            : kind === 'bowl'
+              ? 0.118
+              : kind === 'broom'
+                ? 0.133
+                : 0.075
+      const { x, z } = g.position
+      v.contacts[i].set(x, z, g.visible ? 1 / size : 0, kind === 'can' ? 21 : 1 / size)
+      if (kind === 'broom' && g.visible) {
+        const fall = Math.pow(Math.sin(g.rotation.x), 6)
+        v.contacts[i].set(x, z - 0.54 * fall, 7.5 + fall * 11, 1 / (0.133 + 0.76 * fall))
+      }
+      if (kind === 'stool')
+        for (let j = 0; j < 4; j++)
+          v.contacts[7 + j].set(
+            x + (j % 2 ? 1 : -1) * 0.121,
+            z + (j < 2 ? 1 : -1) * 0.098,
+            g.visible ? 16 : 0,
+            16,
+          )
+    })
     const wind = Math.abs(z + 43.94) < 0.9 && x > 0.07 && hall ? Math.min(1, speed * 0.48) : 0
     this.hanger.rotation.x = T.MathUtils.damp(
       this.hanger.rotation.x,

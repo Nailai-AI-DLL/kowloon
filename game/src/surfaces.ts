@@ -4,7 +4,12 @@ import { hallLighting } from './hall-lights'
  * All colour calculations before the final composite use linear light.
  */
 export const vertex = /* glsl */ `
+#ifdef LOOSE
+uniform vec3 uPigment;
+#else
 attribute vec2 atlas;
+attribute vec4 baked,tint,spill;
+#endif
 uniform float uTime;
 uniform vec3 uCloth;
 uniform float uPeek;
@@ -13,8 +18,7 @@ uniform vec4 uWater,uRoom,uHaunt;
 #ifdef PAIL
  varying vec2 basin;
 #endif
-attribute vec4 baked;
-attribute vec4 tint,spill;
+
 varying vec3 vSpill;
 varying vec3 vWorld, vN;
 varying vec4 vBaked,vTint;
@@ -37,9 +41,13 @@ void main(){
         vec3 raised=vec3(-.52*folded.x+.854*folded.y,-.854*folded.x-.52*folded.y,folded.z);
         vWorld+=mat3(modelMatrix)*(raised-folded);
     }
-    if((abs(local.y)<.009 && tint.g>tint.r && tint.r<.4)||tint.r>.79){
-        vWorld.y+=dot(basin,uWater.xy);
-        vN=normalize(mat3(modelMatrix)*vec3(-uWater.x,1.,-uWater.y));
+    bool waterFace=abs(local.y)<.009&&tint.g>tint.r&&tint.r<.4;
+    bool dipper=(tint.g>.78&&tint.b>.65&&tint.r>.8)||(abs(local.y-.04)<.005&&length(basin-vec2(.013,.025))<.086);
+    if(waterFace||dipper){
+        float rise=dot(basin,uWater.xy);
+        if(dipper)rise=rise*.78+.025*uWater.z*sin(9.*uTime);
+        vWorld.y+=rise;
+        if(waterFace)vN=normalize(mat3(modelMatrix)*vec3(-uWater.x,1.,-uWater.y));
     }
   #endif
   #ifdef PLANK
@@ -87,10 +95,17 @@ void main(){
     vN.z+=fall*.061*cos(position.z*7.+uTime*3.58);
   #endif
   vMap=uv;
+  #ifdef LOOSE
+  vAtlas=vec2(0.);
+  vBaked=vec4(.103,.095,.078,.34);
+  vSpill=vec3(0.);
+  vTint=vec4(uPigment,0.);
+  #else
   vAtlas=atlas;
   vBaked=baked;
   vSpill=spill.rgb;
   vTint=vec4(pow(tint.rgb,vec3(2.2)),tint.a*15.9375);
+  #endif
   gl_Position=projectionMatrix*viewMatrix*vec4(vWorld,1.);
 }
 `
@@ -114,7 +129,7 @@ uniform vec2 uSize;
 uniform float uTime,uLamp,uFlicker,uTv,uChannel,uVisitor,uCut,uBumpScale;
 uniform mat4 uBeamMatrix;
 uniform vec3 uFlash;
-uniform vec4 uSource[7];
+uniform vec4 uSource[7],uContact[12];
 uniform vec3 uPower[7];
 varying vec3 vWorld,vN;
 varying vec4 vBaked,vTint;
@@ -298,6 +313,15 @@ void main(){
     albedo*=mix(vec3(.274,.32,.288),vec3(1.076),w);
     rough=mix(rough,.295,(1.-w)*.65);
   #endif
+  #ifdef LOOSE
+    if(!gl_FrontFacing)n=-n;
+    vec2 wear=vec2(vMap.x+.27*vMap.y,vMap.y)*.48;
+    float dust=texture2D(uGrime,wear).r;
+    float pits=texture2D(uGrime,wear*4.).g;
+    albedo*=clamp(.43+1.51*dust+.74*pits,.38,1.24);
+    albedo=mix(albedo,vec3(.193,.131,.071),.27*smoothstep(.29,.57,pits));
+    rough=.36+.4*dust;
+  #endif
   float spec=vBaked.w;
   vec3 irradiance=vBaked.rgb;
   vec3 spill=vSpill;
@@ -404,6 +428,9 @@ void main(){
       vec3 l=delta*inversesqrt(max(.00001,d2));
       vec3 energy=uPower[i]*att*att/(d2+.296);
       float ndl=dot(n,l);
+      #ifdef LOOSE
+        outgoing+=albedo*energy*max(0.,ndl)*.72;
+      #endif
       float w=dot(energy,vec3(.33));
       relief+=w*(ndl-dot(gn,l));
       strength+=w;
@@ -438,7 +465,9 @@ void main(){
     if(vTint.g>vTint.r&&vTint.r<.087&&gn.y>.6){
       float d=length(basin);
       float lip=smoothstep(.193,.205,d);
-      vec2 w=vec2(sin(45.*basin.y+4.*uTime),cos(66.*basin.x-5.*uTime))*(.009+.36*uWater.z);
+      vec2 w=vec2(sin(45.*basin.y+4.*uTime),cos(66.*basin.x-5.*uTime))*(.005+.28*uWater.z);
+      float ring=length(basin-vec2(.013,.025));
+      w+=normalize(basin+.0001)*(.004+uWater.z*.21)*sin(93.*ring-9.*uTime);
       vec3 N=normalize(gn+vec3(w.x,0.,w.y)-vec3(basin.x,0.,basin.y)*lip);
       vec3 V=normalize(cameraPosition-p);
       vec3 R=reflect(-V,N);
@@ -446,12 +475,22 @@ void main(){
       float exterior=smoothstep(7.6,9.,p.x)*(1.-smoothstep(22.,24.,p.x));
       float tube=exp(-abs(R.z+.28*R.x-.264)*68.)*smoothstep(.1,.44,R.y);
       vec3 sky=mix(vec3(.067,.086,.064)+vec3(2.3,2.6,2.15)*tube,vec3(.64,.93,1.2)*(.26+smoothstep(.7,.98,R.y)),exterior);
+      vec2 pixel=gl_FragCoord.xy/uSize;
+      vec2 reflectedUV=vec2(pixel.x,1.-pixel.y)+vec2(.0,.19)+w*.61;
+      // The floor reflection is not rendered inside the workshop.
+      vec3 reflectedRoom=p.x>24.?vec3(.068,.051,.036):texture2D(uReflection,clamp(reflectedUV,.002,.998)).rgb;
+      sky=sky*.55+min(reflectedRoom,vec3(.7))*.94;
+      sky+=vec3(.42,.55,.51)*exp(-abs(R.x+.51*R.z-.49)*51.);
       vec2 q=basin+w*.12;
       float shape=1.-smoothstep(.044,.051,length(q-vec2(.0,.058)));
       shape=max(shape,1.-smoothstep(.083,.1,length(vec2(q.x,(q.y+.13)*.55))));
       sky*=1.-shape*uWater.w*.97;
       vec3 bed=mix(vec3(.013,.023,.019),vec3(.089,.017,.009),smoothstep(.09,.208,length(basin+R.xz*.05)));
-      outgoing=bed*.65+outgoing*.16+sky*(f+.052)+lip*.021;
+      float meniscus=exp(-abs(ring-.071)*550.);
+      float shade=smoothstep(.045,.102,length(q-vec2(.024,.018)));
+      float wetRim=exp(-abs(d-.197)*740.);
+      float edgeShade=1.-.6*smoothstep(.166,.205,d);
+      outgoing=edgeShade*(bed*.38+outgoing*.072+sky*(f+.112)+lip*.021)*(.36+.64*shade)+meniscus*.032+wetRim*.054;
     }else if(cameraPosition.x>7.61){
       outgoing+=vec3(.037,.056,.074)*(.056+.56*pow(1.-ndv,2.));
     }
@@ -479,6 +518,9 @@ void main(){
     vec2 lightUV=p.xz*vec2(.46,.64);
     float oil=smoothstep(.33,.51,texture2D(uGrime,lightUV).r);
     outgoing+=vec3(.012,.017,.016)*oil*(.32+fresnel);
+  #endif
+  #ifdef LOOSE
+    outgoing*=mix(.34,1.,smoothstep(1.98,2.12,p.y))*(.71+.29*n.y);
   #endif
   float outage=p.x>23.82?0.:switchedOff(-p.z);
   if(p.x>.96&&p.x<8.69&&p.y<4.858&&p.y>1.86&&p.z<-39.57&&p.z>-44.76)outage=max(outage,uBridge.y);
@@ -554,6 +596,13 @@ void main(){
     haze=vec3(.175,.225,.266);
   #endif
   haze*=1.-.965*outage;
+  if(abs(p.y-1.98)<.022&&gn.y>.67&&p.z< -33.&&p.x<34.){
+    for(int j=0;j<12;j++){
+      if(uContact[j].z<=0.)continue;
+      vec2 offset=(p.xz-uContact[j].xy)*uContact[j].zw;
+      outgoing*=1.-.69*sq(1.-smoothstep(.0,1.,dot(offset,offset)));
+    }
+  }
   vec3 combined=mix(outgoing,haze,fog);
   #ifdef HORIZON
     combined=mix(combined,vec3(.408,.578,.674),smoothstep(8.,11.11,p.y)*(1.-outage));
