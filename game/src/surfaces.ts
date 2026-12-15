@@ -9,6 +9,10 @@ uniform float uTime;
 uniform vec3 uCloth;
 uniform float uPeek;
 uniform vec4 uBridge,uFoot,uCross;
+uniform vec4 uWater,uRoom,uHaunt;
+#ifdef PAIL
+ varying vec2 basin;
+#endif
 attribute vec4 baked;
 attribute vec4 tint,spill;
 varying vec3 vSpill;
@@ -18,26 +22,24 @@ varying vec2 vAtlas,vMap;
 void main(){
   vWorld=(modelMatrix*vec4(position,1.)).xyz;
   vN=mat3(modelMatrix)*normal;
+  if(uHaunt.z>0.&&abs(position.x)<.59&&position.z>-47.444&&position.z<-47.321&&position.y<4.13)
+    vWorld.x-=uHaunt.z*.05*(position.x+.59)/1.18;
   // Two loose boards shift apart under the nailed crosspieces.
   if(uPeek>0.&&position.x>43.81&&position.x<43.89&&abs(position.z+40.92)<.24){
     float off=position.z+40.92;
     vWorld.z+=sign(off)*uPeek*.108*(1.-smoothstep(.058,.225,abs(off)));
   }
   #ifdef PAIL
-    // Keep the water almost level while carrying the pail.
-    if(cameraPosition.x>4.6&&length(cameraPosition-vWorld)<1.55){
-      vec3 local=position-vec3(6.72,2.381,-41.685);
-      if(tint.r>.70&&tint.r<.73&&tint.b>.70&&tint.b<.73&&local.x<-.016&&cameraPosition.x>7.63){
-        // Pivot the wire from its stowed position about the two rim pins.
+    vec3 local=position-vec3(6.72,2.381,-41.685);
+    basin=local.xz;
+    if(tint.r>.70&&tint.r<.73&&tint.b>.70&&tint.b<.73&&local.x<-.016&&cameraPosition.x>7.63&&length(cameraPosition-vWorld)<1.55){
         vec3 folded=local-vec3(0.,.010,0.);
         vec3 raised=vec3(-.52*folded.x+.854*folded.y,-.854*folded.x-.52*folded.y,folded.z);
         vWorld+=mat3(modelMatrix)*(raised-folded);
-      }
-      if(local.y>-.009 && local.y<.009 && tint.g>tint.r && tint.r<.4){
-        float roll=.064*sin(4.1*uTime)+.074*uBridge.x*sin(11.*uTime);
-        vWorld.y+=local.x*roll+local.z*(.052*cos(uTime*3.25));
-        vN=normalize(vec3(roll,1.,.048*cos(uTime*3.25)));
-      }
+    }
+    if((abs(local.y)<.009 && tint.g>tint.r && tint.r<.4)||tint.r>.79){
+        vWorld.y+=dot(basin,uWater.xy);
+        vN=normalize(mat3(modelMatrix)*vec3(-uWater.x,1.,-uWater.y));
     }
   #endif
   #ifdef PLANK
@@ -79,7 +81,8 @@ void main(){
     // Only the free hem lifts. The wire and pegs remain fixed to the wall.
     float fall=clamp((4.35-position.y)*1.43,0.,1.);
     float swing=sin(position.z*3.6+uTime*1.88+fall)*.017+sin(uTime*3.58+position.z*7.)*.012;
-    vWorld.x+=fall*fall*swing;
+    float wake=1.-smoothstep(.25,1.12,length(cameraPosition.xz-position.xz));
+    vWorld.x+=fall*fall*(swing+.073*wake*sin(6.*uTime+position.z));
     vWorld.z+=fall*.009*cos(position.z*3.+uTime*2.);
     vN.z+=fall*.061*cos(position.z*7.+uTime*3.58);
   #endif
@@ -96,10 +99,15 @@ export const fragment = /* glsl */ `
 #ifdef GLASS
 ${residentGLSL}
 #endif
+uniform sampler2D uProgramme;
 uniform sampler2D uMap,uBump,uLightmap,uMarketMap,uReflection,uShadow,uGrime;
 ${hallLighting}
 uniform float uCircuit,uDiningTV,uDoor,uFanAngle;
 uniform vec4 uBridge,uFoot,uCross;
+uniform vec4 uWater,uRoom,uHaunt;
+#ifdef PAIL
+ varying vec2 basin;
+#endif
 uniform vec4 uHouse; // tap leak, spare bulb, neighbour at grille, seconds into last approach
 varying vec3 vSpill;
 uniform vec2 uSize;
@@ -140,11 +148,11 @@ float beam(vec3 point,float ndl){
 }
 #ifdef WET
 vec2 ripple(vec2 p,vec2 centre,float phase) {
-  float t=fract(uTime*.85+phase);
+  float t=fract(uTime*(.64+.41*fract(phase*59.))+phase);
   vec2 off=p-centre;
   float d=length(off);
   float env=exp(-700.*sq(d-.32*t))*(1.-t);
-  return off/(d+.001)*sin(127.*(d-.32*t))*env;
+  return off/(d+.001)*(sin(127.*(d-.32*t))+.36*sin(207.*(d-.32*t)))*env;
 }
 #endif
 void main(){
@@ -359,7 +367,12 @@ void main(){
     if(q.y<y&&q.y>y-.029&&abs(q.x)<.283) pattern=vec3(.929);
     if(length(vec2(q.x-.226,q.y-.091))<.089)pattern=vec3(.951,.671,.142);
     if(q.y<-.256&&q.y>-.358)pattern=vec3(.083,.194,.236)+step(.521,fract((q.x+uTime*.125)*14.))*.4;
-    if(uChannel>1.5)pattern=vec3(.52,.56,.612)*noise;
+    if(p.z>-20.){
+      vec2 raster=q*(1.+.085*dot(q,q))+.5;
+      raster.x+=.002*sin(154.*q.y+uTime*4.);
+      pattern=texture2D(uProgramme,raster).rgb;
+      pattern.r=mix(pattern.r,texture2D(uProgramme,raster+vec2(.006,0.)).r,.39);
+    }else if(uChannel>1.5)pattern=vec3(.52,.56,.612)*noise;
     emission=uChannel<.5?.033:field*uTv;
     albedo=(pattern+noise*.086)*scan;
     #ifdef DINING
@@ -422,21 +435,25 @@ void main(){
     outgoing=mix(outgoing,unlit+outgoing*warm*.23,dim);
   }
   #ifdef PAIL
-    if(cameraPosition.x>7.61){
-      float rim=pow(1.-ndv,2.);
-      float reflected=smoothstep(.0,.17,gn.y);
-      if(vTint.g>vTint.r&&vTint.r<.087&&gn.y>.6){
-        vec2 q=p.xz*vec2(3.,5.)+vec2(.02,.005)*uTime;
-        vec2 wave=texture2D(uGrime,q).rg-.28;
-        vec3 sky=vec3(.139,.214,.274)*(1.+wave.x*.84);
-        vec2 uv=vec2(gl_FragCoord.x/uSize.x,1.-gl_FragCoord.y/uSize.y);
-        vec3 echo=texture2D(uReflection,uv+wave*.09).rgb;
-        outgoing=mix(vec3(.014,.041,.043),sky,.111+rim*.34)+min(echo,vec3(.302))*.154;
-        outgoing+=vec3(.25,.146,.082)*exp(-pow(abs(p.x-14.3)*1.1,2.))*max(.0,wave.y+.34);
-      }else{
-        outgoing*=.87+.31*reflected;
-        outgoing+=vec3(.037,.056,.074)*(.056+.56*rim)*(.37+.59*reflected);
-      }
+    if(vTint.g>vTint.r&&vTint.r<.087&&gn.y>.6){
+      float d=length(basin);
+      float lip=smoothstep(.193,.205,d);
+      vec2 w=vec2(sin(45.*basin.y+4.*uTime),cos(66.*basin.x-5.*uTime))*(.009+.36*uWater.z);
+      vec3 N=normalize(gn+vec3(w.x,0.,w.y)-vec3(basin.x,0.,basin.y)*lip);
+      vec3 V=normalize(cameraPosition-p);
+      vec3 R=reflect(-V,N);
+      float f=.032+.95*pow(1.-max(0.,dot(V,N)),4.);
+      float exterior=smoothstep(7.6,9.,p.x)*(1.-smoothstep(22.,24.,p.x));
+      float tube=exp(-abs(R.z+.28*R.x-.264)*68.)*smoothstep(.1,.44,R.y);
+      vec3 sky=mix(vec3(.067,.086,.064)+vec3(2.3,2.6,2.15)*tube,vec3(.64,.93,1.2)*(.26+smoothstep(.7,.98,R.y)),exterior);
+      vec2 q=basin+w*.12;
+      float shape=1.-smoothstep(.044,.051,length(q-vec2(.0,.058)));
+      shape=max(shape,1.-smoothstep(.083,.1,length(vec2(q.x,(q.y+.13)*.55))));
+      sky*=1.-shape*uWater.w*.97;
+      vec3 bed=mix(vec3(.013,.023,.019),vec3(.089,.017,.009),smoothstep(.09,.208,length(basin+R.xz*.05)));
+      outgoing=bed*.65+outgoing*.16+sky*(f+.052)+lip*.021;
+    }else if(cameraPosition.x>7.61){
+      outgoing+=vec3(.037,.056,.074)*(.056+.56*pow(1.-ndv,2.));
     }
   #endif
   #ifdef SHAFT
@@ -472,6 +489,34 @@ void main(){
   if(p.z<-39. && p.z>-45. && p.x<1.3){
     float pool=1.-smoothstep(.12,1.55,abs(p.z+41.97));
     outgoing+=albedo*vec3(.43,.219,.063)*pool*uDoor*smoothstep(-.3,1.26,p.x);
+  }
+  if(p.x>1.22&&p.x<7.87&&p.z< -39.62&&p.z> -44.74&&p.y>1.94&&p.y<4.71){
+    float shade=mix(uRoom.x,uRoom.y,smoothstep(4.54,4.96,p.x));
+    vec2 q=p.xz-vec2(3.279,-42.4);
+    float blade=smoothstep(.86,.998,cos(3.*(atan(q.y,q.x)+uRoom.w)))*(1.-smoothstep(.45,1.64,length(q)));
+    outgoing*=mix(.081,1.,shade)*(1.-.18*blade);
+    vec3 burner=p-vec3(6.636,2.965,-40.044);
+    if(abs(length(burner.xz)-.077)<.011&&abs(burner.y)<.017)outgoing*=uRoom.z;
+    outgoing+=uRoom.z*vec3(.009,.047,.156)*exp(-dot(burner,burner)*29.)*(1.-outage);
+  }
+  if(uHaunt.w>0.&&p.x<-.42&&abs(p.z+45.365)<.62&&p.y<3.07){
+    vec3 d=p-vec3(-.815,2.246,-45.365);
+    outgoing+=uHaunt.w*vec3(.53,.016,.002)*exp(-dot(d,d)*8.);
+    d.z=abs(d.z)-.167;
+    outgoing+=uHaunt.w*vec3(4.,.29,.01)*exp(-dot(d,d)*180.);
+  }
+  if(abs(p.z+39.76)<.68&&p.x<-.42&&p.x> -1.19&&p.y<3.1){
+    float bulb=smoothstep(-.07,.07,p.z+39.76);
+    outgoing*=1.-mix(uHaunt.x,uHaunt.y,bulb)*.983;
+    outgoing+=uHaunt.w*vec3(.69,.026,.002)*exp(-19.*dot(p-vec3(-.79,2.24,-39.76),p-vec3(-.79,2.24,-39.76)));
+  }
+  if(uHaunt.w>0.&&abs(p.x)<1.2&&p.z< -42.&&abs(p.y-1.98)<.055){
+    float h=(p.z+46.48)*.285;
+    vec2 twins=abs(p.x-vec2(-.18,.27)-h*vec2(-.18,.32));
+    float width=.115+.093*smoothstep(.29,.61,h)-.108*smoothstep(.7,.79,h);
+    float shadow=smoothstep(width-.035,width+.035,min(twins.x,twins.y));
+    float bounce=exp(-.73*pow(abs(p.z+44.14),2.)-1.4*sq(p.x+.06));
+    outgoing+=uHaunt.w*vec3(.15,.013,.003)*bounce*(albedo+.079)*mix(1.,shadow,1.-smoothstep(.84,.91,h));
   }
   if(uLamp>.005) {
     vec3 d=uFlash-p;

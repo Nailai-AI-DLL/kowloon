@@ -27,6 +27,7 @@ export function landingPose() {
 }
 export type LandingPose = ReturnType<typeof landingPose>
 export class LandingRender {
+  fanAngle = 0
   pose = landingPose()
   private parts = new Map<string, Mesh[]>()
   private seatAxis = new Vector3(Math.sin(2.17), 0, Math.cos(2.17))
@@ -65,7 +66,7 @@ export class LandingRender {
       .multiply(b.makeScale(1, 1, 1 - 0.884 * fold))
       .multiply(b.makeTranslation(0, 0, 41.465))
     this.assign('gate204')
-    this.transform('diningFan', 3.279, 0, -42.4, time * 2.234)
+    this.transform('diningFan', 3.279, 0, -42.4, this.fanAngle)
     const bway = pose.bridge
     this.transform(
       'backDoor',

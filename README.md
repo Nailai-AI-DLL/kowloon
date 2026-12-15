@@ -1,8 +1,8 @@
 # 九龍寨城　KOWLOON
 
-**04A.2《人聲》**　七位角色、53 句全新粵語配音。建議戴耳機遊玩。
+**04A.4《有嘢郁》**　敲響 207 室的鐵閘，聽腳步聲從樓梯口逼近。建議戴耳機遊玩。
 
-Seven voices and 53 newly recorded lines of Cantonese dialogue, synthesized with Fish Audio. Headphones recommended.
+Knock on the iron gate of 207 and listen as footsteps climb the stairs. Headphones recommended.
 
 [![坐入啲 · 204 室](./04a1/move-over.jpg)](https://nailai-ai-dll.github.io/kowloon/)
 
@@ -10,9 +10,9 @@ Seven voices and 53 newly recorded lines of Cantonese dialogue, synthesized with
 
 [繁體中文](https://nailai-ai-dll.github.io/kowloon/?lang=zh-Hant)　[English](https://nailai-ai-dll.github.io/kowloon/?lang=en)　[简体中文](https://nailai-ai-dll.github.io/kowloon/?lang=zh-Hans)　[日本語](https://nailai-ai-dll.github.io/kowloon/?lang=ja)　[한국어](https://nailai-ai-dll.github.io/kowloon/?lang=ko)
 
-香港，1989 年 3 月 14 日。龍津樓二樓有六個信箱。敲完走廊盡頭的鐵閘，記得回頭。204 室的馮婆婆留了飯給你。
+香港，1989 年 3 月 14 日。龍津樓二樓有六個信箱。敲完走廊盡頭的鐵閘，留意地上的影子。204 室的馮婆婆留了飯給你。
 
-Hong Kong, 14 March 1989. Six mailboxes on the landing. Knock at the last gate and turn around. Mrs Fung in Flat 204 has kept supper warm for you.
+Hong Kong, 14 March 1989. Six mailboxes on the landing. Knock at the last gate and watch the shadows on the floor. Mrs Fung in Flat 204 has kept supper warm for you.
 
 ## 開源與共創 · Open source
 

@@ -1,3 +1,4 @@
+import { clips } from './episode'
 import { Dinner } from './dinner'
 import { Tailor, speakerFor } from './tailor'
 import { Passage } from './crossing'
@@ -61,15 +62,27 @@ function room(x: number, y: number, z: number, shy: number, ...lines: Take[]) {
 export const homes = [
   room(1.34, 1.43, 1.028, 0.22, 'whereKeys', 'anotherPair', 'smoke', 'bill'),
   room(-1.73, 2.82, 1.183, 0.09, 'steam', 'dinner', 'looseChange', 'soup', 'rice'),
-  room(1.385, 1.53, 3.038, 0.44, 'laughLittle', 'fan', 'stopDragging', 'homework', 'newspaper'),
+  room(
+    1.385,
+    1.53,
+    3.038,
+    0.44,
+    'laughLittle',
+    'fan',
+    'stopDragging',
+    'homework',
+    'finished',
+    'testPaper',
+    'newspaper',
+  ),
   room(-2.1, 1.69, 4.15, 0.16, 'looseChange', 'phone', 'shutIt', 'soy', 'race'),
   room(-1.34, 1.48, 7.804, 0.59, 'laughLow', 'phone', 'openGate', 'lift', 'bill'),
   room(1.36, 1.58, 7.716, 0.29, 'dinner', 'whereKeys', 'shutIt', 'soup', 'soy'),
   room(-1.04, 1.4, 11.537, 0.59, 'laughHigh', 'stopDragging', 'anotherPair', 'drip', 'newspaper'),
-  room(1.271, 1.46, 11.24, 0.13, 'mahjong', 'stopTiles', 'laughLow', 'race', 'smoke'),
+  room(1.271, 1.46, 11.24, 0.13, 'mahjong', 'stopTiles', 'tomorrow', 'hush', 'laughLow', 'race', 'smoke'),
   room(-2.076, 1.4, 12.98, 0.38, 'looseChange', 'laughLow', 'washing', 'rice', 'bill'),
   room(3.09, 1.634, 14.103, 0.32, 'steam', 'shutIt', 'washing', 'soup', 'rice'),
-  room(-3.566, 1.46, 16.111, 0.35, 'laughLittle', 'phone', 'homework', 'newspaper'),
+  room(-3.566, 1.46, 16.111, 0.35, 'laughLittle', 'phone', 'homework', 'finished', 'testPaper', 'newspaper'),
   room(-3.573, 1.592, 17.75, 0.52, 'countSteps', 'whereKeys', 'laughHigh', 'lift', 'bill'),
   room(-3.573, 1.562, 20.523, 0.34, 'fan', 'phone', 'stopTiles', 'race', 'smoke'),
   room(-0.453, 1.841, 19.78, 0.51, 'dinner', 'stopDragging', 'laughLow', 'soy', 'soup'),
@@ -79,16 +92,40 @@ export const homes = [
   room(1.286, 1.83, 23.68, 0.1, 'stopTiles', 'mahjong', 'looseChange', 'race', 'smoke'),
   room(-2.53, 1.36, 28.84, 0.24, 'shutIt', 'steam', 'laughHigh', 'rice', 'soy'),
   room(2.51, 1.598, 28.78, 0.62, 'laughLow', 'washing', 'stopDragging', 'soup', 'newspaper'),
-  room(-2.47, 3.61, 28.826, 0.21, 'mahjong', 'stopTiles', 'whereKeys', 'race', 'bill'),
+  room(-2.47, 3.61, 28.826, 0.21, 'mahjong', 'stopTiles', 'tomorrow', 'hush', 'whereKeys', 'race', 'bill'),
   room(2.43, 3.58, 28.821, 0.48, 'washing', 'laughLittle', 'fan', 'homework', 'drip'),
   room(-0.314, 3.381, 33.85, 0.56, 'countSteps', 'openGate', 'laughLow', 'lift', 'smoke'),
   room(-1.194, 3.491, 36.48, 0.25, 'anotherPair', 'looseChange', 'shutIt', 'rice', 'lift'),
   room(1.158, 3.513, 36.22, 0.41, 'steam', 'dinner', 'washing', 'soup', 'soy'),
-  room(1.221, 3.425, 37.9, 0.5, 'fan', 'laughLittle', 'phone', 'homework', 'newspaper'),
+  room(
+    1.221,
+    3.425,
+    37.9,
+    0.5,
+    'fan',
+    'laughLittle',
+    'phone',
+    'homework',
+    'finished',
+    'testPaper',
+    'newspaper',
+  ),
   room(-1.174, 3.447, 40.72, 0.48, 'anotherPair', 'laughHigh', 'bill', 'drip'),
   room(1.213, 3.41, 41.97, 0.22, 'whereKeys', 'countSteps', 'laughLittle', 'rice', 'smoke'),
   room(-1.18, 3.5, 44.27, 0.56, 'washing', 'openGate', 'stopDragging', 'homework', 'lift'),
-  room(1.235, 3.472, 45.53, 0.25, 'mahjong', 'stopTiles', 'laughLow', 'race', 'newspaper'),
+  room(
+    1.235,
+    3.472,
+    45.53,
+    0.25,
+    'mahjong',
+    'stopTiles',
+    'tomorrow',
+    'hush',
+    'laughLow',
+    'race',
+    'newspaper',
+  ),
 ]
 // The old wrong-door complaint now only plays after a real knock.
 export const doorReplies = [
@@ -106,7 +143,7 @@ const ease = (x: number) => {
   return v * v * (3 - 2 * v)
 }
 const duration = (id: Anecdote) =>
-  id === 'clock' ? 3.92 : id === 'rain' ? 4.24 : id === 'mist' ? 2.96 : takes[id].duration
+  id === 'clock' || id === 'rain' || id === 'mist' ? clips[id].duration : takes[id].duration
 const kind = (id: Anecdote) => (id === 'clock' || id === 'rain' || id === 'mist' ? 'tv' : takes[id].kind)
 type Line = { id: Anecdote; p: XYZ; start: number; end: number; story: boolean; shy: boolean; level: number }
 type Event = { at: number; effect: Noise; p: XYZ }
@@ -141,6 +178,7 @@ export class Residents {
   private answerAfter = new Map<number, number>()
   private nextComplaint = 0
   private next = -1
+  private exchange?: { at: number; p: XYZ; lines: Take[] }
   private line?: Line
   private note?: { id: Message; until: number }
   private events: Event[] = []
@@ -151,6 +189,7 @@ export class Residents {
   private warned = false
   private call = false
   private wait = false
+  private lastKnock = 0
   private final = Infinity
   private heard = false
   private powerAt = Infinity
@@ -242,6 +281,7 @@ export class Residents {
     this.events.push({ at: t, effect, p })
   }
   private hush(t: number, span: number) {
+    this.exchange = undefined
     this.doorstep = undefined
     if (!this.line?.story) this.stop()
     this.quietUntil = Math.max(t + span, this.quietUntil)
@@ -310,9 +350,16 @@ export class Residents {
       if (channel === 1) this.react('clock', t, 0.28, at.tv)
     } else this.pulled = true
   }
+  silence(t: number) {
+    this.hush(t, 4.26)
+  }
+  complain(t: number) {
+    this.react('knockSleep', t, 0.1, [-1.05, 3.36, -37.9])
+  }
   knockLast(t: number) {
     if (this.wait) return
     this.wait = true
+    this.lastKnock = t
     this.hush(t, 25)
     this.spoken = this.spoken.filter(s => kind(s) === 'story' && s !== 'oldWait')
     if (this.line?.id === 'oldWait') {
@@ -323,7 +370,8 @@ export class Residents {
     this.speakAt = Math.max(this.speakAt, t + 1.246)
   }
   private approach(after: number) {
-    this.final = after + 0.802
+    this.final = Math.max(after + 0.802, this.lastKnock + 4.5)
+    this.effect(this.final + 6.72, 'sigh', [-0.237, 3.49, -46.61])
     for (const [i, d] of breakers) this.effect(this.final + i * strideTime, 'breaker', [0, 4.31, -d])
     for (let i = 0; i < 22; i++)
       this.effect(this.final + i * strideTime, 'wetStep', [
@@ -352,7 +400,9 @@ export class Residents {
     }
     const home = homes[best]
     // Give speech the default slot. Under the shop TV, only use the quieter mutters.
-    const spoken = home.lines.filter(id => kind(id) !== 'laugh')
+    const spoken = home.lines.filter(
+      id => kind(id) !== 'laugh' && !['testPaper', 'finished', 'tomorrow', 'hush'].includes(id),
+    )
     const soft = main ? spoken.filter(id => kind(id) === 'mutter') : spoken
     const pool = soft.length ? soft : spoken
     let options = pool.filter(id => !this.recent.includes(id))
@@ -370,7 +420,14 @@ export class Residents {
     if (this.recent.length > 9) this.recent.shift()
     this.lastHome = best
     this.later[best] = t + 13 + this.random() * 13
-    this.out(id, home.p, t, false, this.random() < home.shy)
+    const replies: Take[] =
+      id === 'homework'
+        ? ['finished', 'testPaper']
+        : id === 'stopTiles'
+          ? ['rentReply', 'tomorrow', 'hush']
+          : []
+    this.out(id, home.p, t, false, replies.length > 0 || this.random() < home.shy)
+    if (replies.length) this.exchange = { at: t + duration(id) + 0.35, p: home.p, lines: replies }
   }
   tick(
     t: number,
@@ -391,6 +448,25 @@ export class Residents {
     }
     if (this.note && this.note.until < t) this.note = undefined
     if (this.line && t > this.line.end) this.stop()
+    const exchange = this.exchange
+    if (exchange) {
+      const path = acousticPath(exchange.p, x, y, z, p.gate)
+      if (
+        main ||
+        this.spoken.length ||
+        this.line?.story ||
+        path.distance < 1.013 ||
+        path.distance > 4.6 ||
+        t < this.quietUntil
+      )
+        this.exchange = undefined
+      else if (t >= exchange.at && !this.line) {
+        const reply = exchange.lines.shift()!
+        this.out(reply, exchange.p, t, false, true)
+        exchange.at = t + duration(reply) + 0.4
+        if (!exchange.lines.length) this.exchange = undefined
+      }
+    }
     const gateAge = t - this.unlock
     if (gateAge > 0 && !p.gate) this.note = { id: 'unlocked', until: t + 1.31 }
     p.gate = ease(gateAge / 1.85)
@@ -454,7 +530,7 @@ export class Residents {
     if (p.arrival > 6.97 && !this.heard) {
       this.heard = true
       this.sound.domestic('lock', at.end)
-      if (d > 33.52) this.out('mimic', [x + 0.264, y - 0.016, z + 0.218], t, true)
+      if (d > 33.52) this.out('mimic', [x - 0.264, y - 0.016, z - 0.218], t, true)
       this.powerAt = t + (d > 33.52 ? duration('mimic') : 0) + 0.083
       this.effect(this.powerAt, 'breaker', at.entry)
       this.effect(this.powerAt + 0.042, 'breaker', at.end)

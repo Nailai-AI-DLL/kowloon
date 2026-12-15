@@ -1,3 +1,5 @@
+import { Life } from './life'
+import { Turn } from './turn'
 import './style.css'
 import { isTailorItem } from './tailor'
 import { isItem } from './flat'
@@ -38,6 +40,13 @@ const prefs: Settings = {
   subtitles: true,
 }
 const key = 'kowloon-alley-options-v1'
+const witnessKey = 'kowloon-204-window'
+let sawWindow = false
+try {
+  sawWindow = localStorage.getItem(witnessKey) === '1'
+} catch {
+  /* Session only. */
+}
 try {
   const saved = JSON.parse(localStorage.getItem(key) || '{}')
   for (const k of Object.keys(prefs) as (keyof Settings)[]) {
@@ -70,6 +79,8 @@ let mx = 0,
   my = 0,
   panX = 0,
   panY = 0
+let life: Life
+const turn = new Turn($('hud'))
 const promptText = $('prompt').querySelector('span')!
 const stick = $('stick').querySelector('i')!
 const inputEvents = new Set([
@@ -205,9 +216,11 @@ function pause() {
   if (document.pointerLockElement) document.exitPointerLock()
 }
 function title() {
+  life.reset()
+  turn.reset()
   change('title')
   syncLabels()
-  episode = new Episode(view.market.pose, sound)
+  episode = new Episode(view.market.pose, sound, sawWindow)
   view.landing.pose = landingPose()
   homes = new Residents(view.landing.pose, sound)
   $('speech').classList.remove('show')
@@ -317,7 +330,7 @@ function inspectPhoto(side: number) {
   if (!side) homes.flat.readPhoto(time)
 }
 function act() {
-  if (state !== 'playing' || cooldown > time) return
+  if (turn.active || state !== 'playing' || cooldown > time) return
   if (view.landing.pose.bridge.done) {
     if (document.pointerLockElement) document.exitPointerLock()
     title()
@@ -330,6 +343,10 @@ function act() {
   if (walk.bridge.supper) {
     homes.dinner.act(time)
     cooldown = time + 0.23
+    return
+  }
+  if (life.act(time)) {
+    cooldown = time + 0.3
     return
   }
   const spot = walk.target()
@@ -382,8 +399,11 @@ function act() {
       guestAt = time
       waitingForReturn = true
     } else if (id === 'lastDoor') {
+      if (!homes.answered) {
+        turn.begin(walk, time)
+        helpUntil = 0
+      }
       homes.knockLast(time)
-      help('faceBack', 4.67)
     } else homes.door(spot.position, time)
     cooldown = time + (id === 'landing' ? 2.686 : 1.1)
   } else {
@@ -400,7 +420,7 @@ function hud() {
       ? 'turnPhoto'
       : photo === 2
         ? 'closePhoto'
-        : spot && promptFor(spot.id)
+        : (life.prompt() ?? (spot && promptFor(spot.id)))
   if (
     !photo &&
     !homes.crossing.active &&
@@ -517,7 +537,7 @@ function events() {
     }
     if (!inputEvents.has(code) || event.metaKey || event.altKey) return
     event.preventDefault()
-    if (event.repeat) return
+    if (event.repeat || turn.active) return
     walk.held.add(code)
     if (view.landing.pose.bridge.done && code !== 'KeyE') return
     if (code === 'KeyF') walk.toggle()
@@ -529,7 +549,7 @@ function events() {
       const { movementX: x, movementY: y } = e
       if (Math.abs(x) > 620 || Math.abs(y) > 620) return
       mouseDist += Math.abs(x) + Math.abs(y)
-      walk.look(x, y)
+      if (!turn.active) walk.look(x, y)
     } else if (state === 'title') {
       mx = e.clientX / innerWidth - 0.5
       my = e.clientY / innerHeight - 0.5
@@ -586,7 +606,7 @@ function events() {
       stick.style.translate = (x * 32) / len + 'px ' + (y * 32) / len + 'px'
     }
     if (look === event.pointerId) {
-      walk.look((event.clientX - lx) * 2.18, (event.clientY - ly) * 2.18)
+      if (!turn.active) walk.look((event.clientX - lx) * 2.18, (event.clientY - ly) * 2.18)
       lx = event.clientX
       ly = event.clientY
     }
@@ -652,9 +672,10 @@ function run(now: number) {
     }
     if (time - flyAt > 19) flyAt = time + 45
     view.fly = view.eye.position.x > 4 ? -20 : Math.max(-20, time - flyAt)
-    if (!photo && !view.landing.pose.bridge.done) walk.update(dt, time, view.fly)
+    if (!turn.active && !photo && !view.landing.pose.bridge.done) walk.update(dt, time, view.fly)
     const { x, z } = view.eye.position
     episode.tick(time, dt, x, z, view.channel)
+    view.programme = episode.caption ?? ''
     walk.passageOpen = episode.passageOpen
     homes.pitch = walk.pitch
     homes.tailor.yaw = walk.yaw
@@ -669,6 +690,22 @@ function run(now: number) {
       episode.running,
       view.channel,
     )
+    if (turn.active) turn.update(walk, time, view.landing.pose, reduce || !prefs.sway)
+    life.tick(
+      time,
+      dt,
+      homes,
+      turn.active || !!episode.caption || !!photo || (x > 7.9 && x < 24.1),
+      prefs.steady,
+    )
+    if (!sawWindow && view.landing.pose.bridge.done) {
+      sawWindow = true
+      try {
+        localStorage.setItem(witnessKey, '1')
+      } catch {
+        /* Session only. */
+      }
+    }
     walk.upstairsOpen = homes.passable
     walk.homeOpen = homes.flat.open
     walk.bucketOnFloor = view.landing.pose.bucket === 'floor'
@@ -680,6 +717,8 @@ function run(now: number) {
       view.market.pose.open,
       walk.homeOpen,
       view.landing.pose.tv,
+      life.blade,
+      view.room.z,
     )
     hud()
     const elapsed = time - guestAt
@@ -714,6 +753,7 @@ async function boot() {
     $('percent').textContent = Math.round(frac * 100) + '%'
     if (frac > 0.8) $('loadTitle').textContent = t('warm')
   })
+  life = new Life(view, sound)
   walk = new Walker(view.eye, prefs, view.layout.solids, sound)
   $<HTMLImageElement>('family').src =
     window.kowloonFiles?.['photographs/family.webp'] ??
@@ -721,9 +761,9 @@ async function boot() {
   events()
   title()
   if (import.meta.env.DEV && new URLSearchParams(location.search).has('qa'))
-    Object.assign(window, { view, walk, sound, getResidents: () => homes })
+    Object.assign(window, { view, walk, sound, life, turn, getResidents: () => homes })
   if (review) {
-    Object.assign(window, { view, walk, sound, episode, homes })
+    Object.assign(window, { view, walk, sound, life, turn, episode, homes })
     return
   }
   run(performance.now())

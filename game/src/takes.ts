@@ -57,7 +57,7 @@ export const takes = {
   },
   looseChange: {
     kind: 'mutter',
-    duration: 3.313,
+    duration: 4.26,
     lines: [
       '一蚊，兩蚊，三蚊，又唔夠嘅？',
       'One dollar, two, three… Still short?',
@@ -112,7 +112,7 @@ export const takes = {
   },
   wrongFlat: {
     kind: 'rage',
-    duration: 2.311,
+    duration: 2.33,
     lines: [
       '喂喂喂，你又拍錯門呀！',
       'Hey, hey, hey! Wrong door again!',
@@ -123,7 +123,7 @@ export const takes = {
   },
   shutIt: {
     kind: 'rage',
-    duration: 2.232,
+    duration: 2.27,
     lines: [
       '嘈乜鬼呀！收聲啦！',
       'What’s that bloody racket? Shut up!',
@@ -156,7 +156,7 @@ export const takes = {
   },
   openGate: {
     kind: 'rage',
-    duration: 2.308,
+    duration: 2.39,
     lines: [
       '開門呀！我叫你開門呀！',
       'Open up! I said open the door!',
@@ -237,7 +237,7 @@ export const takes = {
   },
   knockHell: {
     kind: 'knock',
-    duration: 1.631,
+    duration: 1.655,
     lines: [
       '拍乜撚嘢門呀！',
       'Why the fuck are you banging on my door?!',
@@ -248,7 +248,7 @@ export const takes = {
   },
   knockGetLost: {
     kind: 'knock',
-    duration: 2.516,
+    duration: 2.805,
     lines: [
       '喂！咪再拍喇！躝開啦！',
       'Oi! Stop knocking! Get lost!',
@@ -259,7 +259,7 @@ export const takes = {
   },
   knockSleep: {
     kind: 'knock',
-    duration: 2.331,
+    duration: 2.405,
     lines: [
       '搞乜鬼呀，唔使瞓呀？',
       'What the hell? Can’t a man get some sleep?',
@@ -314,7 +314,7 @@ export const takes = {
   },
   newspaper: {
     kind: 'talk',
-    duration: 1.997,
+    duration: 2.005,
     lines: [
       '份報紙睇完未呀？',
       'Are you done with the paper?',
@@ -380,7 +380,7 @@ export const takes = {
   },
   race: {
     kind: 'mutter',
-    duration: 1.773,
+    duration: 1.92,
     lines: [
       '早知買七號啦。',
       'Should’ve bet on number seven.',
@@ -814,7 +814,7 @@ export const takes = {
   },
   kidPlane: {
     kind: 'story',
-    duration: 2.887,
+    duration: 3.275,
     lines: [
       '阿媽，你睇吓，我架飛機識飛㗎！',
       'Mum, look! My plane can really fly!',
@@ -825,7 +825,7 @@ export const takes = {
   },
   careful: {
     kind: 'story',
-    duration: 2.894,
+    duration: 4.23,
     lines: [
       '得喇得喇，小心啲呀，咪跌親呀。',
       'All right, all right! Careful now. Don’t fall.',
@@ -858,7 +858,7 @@ export const takes = {
   },
   heelsTape: {
     kind: 'story',
-    duration: 2.247,
+    duration: 2.435,
     lines: [
       '腳踭貼牆，企直啲。',
       'Heels against the wall. Stand up straight.',
@@ -944,18 +944,18 @@ export const takes = {
   },
   chan1: {
     kind: 'story',
-    duration: 3.288,
+    duration: 6.995,
     lines: [
-      '夜更嘅朋友，今晚又要開夜車喇。',
-      'To those of you on the night shift, it’s another late one tonight.',
-      '上夜班的朋友，今晚又要熬夜了。',
-      '夜勤の皆さん、今夜も夜なべですね。',
-      '야간 근무하시는 분들, 오늘도 밤을 새우시겠네요.',
+      '夜更嘅朋友，今晚又要開夜車喇。歡迎收聽《夜半留聲》，我係阿強。',
+      'To those of you on the night shift, it’s another late one tonight. Welcome to Midnight Echoes. I’m Keung.',
+      '上夜班的朋友，今晚又要熬夜了。欢迎收听《夜半留声》，我是阿强。',
+      '夜勤の皆さん、今夜も夜なべですね。『夜半の声』のアキョンです。',
+      '야간 근무하시는 분들, 오늘도 밤을 새우시겠네요. 심야의 소리, 아경입니다.',
     ],
   },
   chan2: {
     kind: 'story',
-    duration: 3.925,
+    duration: 4.895,
     lines: [
       '九龍城嘅阿芳，點咗首歌畀車衣部嘅姊妹。',
       'Ah Fong in Kowloon City requests a song for the girls in the sewing room.',
@@ -966,7 +966,7 @@ export const takes = {
   },
   chan3: {
     kind: 'story',
-    duration: 2.924,
+    duration: 3.365,
     lines: [
       '佢話，收工嗰陣，記住等埋佢呀。',
       'She says, “Don’t forget to wait for me after work.”',
@@ -977,13 +977,13 @@ export const takes = {
   },
   chan4: {
     kind: 'story',
-    duration: 4.511,
+    duration: 5.41,
     lines: [
-      '咦？張點唱紙背脊，仲有個細路仔嘅手印喎。',
-      'Oh? There’s a child’s handprint on the back of the request slip.',
-      '咦？点歌单背面还有个小孩的手印呢。',
-      'あれ？ リクエスト用紙の裏に、子どもの手形がついていますね。',
-      '어라? 신청곡 쪽지 뒷면에 아이 손도장이 찍혀 있네요.',
+      '咦？張點唱紙背脊，仲有個細路仔嘅手印喎。可能係佢個仔啦。',
+      'Oh? There’s a child’s handprint on the back of the request slip. Maybe it’s her son’s.',
+      '咦？点歌单背面还有个小孩的手印呢。可能是她儿子的。',
+      'あれ？ リクエスト用紙の裏に、子どもの手形がついていますね。息子さんかな。',
+      '어라? 신청곡 쪽지 뒷면에 아이 손도장이 찍혀 있네요. 아들 손인가 봐요.',
     ],
   },
   openUp: {
@@ -1070,8 +1070,8 @@ export const takes = {
   },
   brother: {
     kind: 'story',
-    duration: 1.458,
-    lines: ['哥哥……', 'Hey, mister…', '哥哥……', 'お兄ちゃん……', '형……'],
+    duration: 1.925,
+    lines: ['大哥哥……', 'Hey, mister…', '大哥哥……', 'お兄ちゃん……', '형……'],
   },
   letHim: {
     kind: 'story',
@@ -1148,7 +1148,7 @@ export const takes = {
     kind: 'story',
     duration: 3.338,
     lines: [
-      '哥哥，你坐咗我個位。',
+      '大哥呀，你坐咗我個位。',
       'Mister… you sat in my seat.',
       '哥哥，你坐了我的位置。',
       'お兄ちゃん、そこ、僕の席だよ。',
@@ -1222,13 +1222,51 @@ export const takes = {
   },
   tvMeal: {
     kind: 'story',
-    duration: 2.684,
+    duration: 3.18,
     lines: [
       '今晚嘅獎品，係雙人來回機票！',
       'Tonight’s prize is a pair of return tickets!',
       '今晚的奖品是双人往返机票！',
       '今夜の賞品はペア往復航空券！',
       '오늘의 상품은 2인 왕복 항공권입니다!',
+    ],
+  },
+  finished: {
+    kind: 'talk',
+    duration: 1.125,
+    lines: ['做晒喇！', 'All done!', '做完啦！', '終わったよ！', '다 했어!'],
+  },
+  testPaper: {
+    kind: 'talk',
+    duration: 2.35,
+    lines: [
+      '咁你收埋張數學卷做乜呀？',
+      'Then why are you hiding your maths test?',
+      '那你藏着数学卷干吗？',
+      'じゃあなぜ算数のテストを隠すの？',
+      '그런데 수학 시험지는 왜 숨겼어?',
+    ],
+  },
+  hush: {
+    kind: 'talk',
+    duration: 1.895,
+    lines: [
+      '細聲啲啦，隔籬聽到晒喇！',
+      'Quiet! The neighbours can hear everything!',
+      '小声点，隔壁都听到了！',
+      '静かに！隣に筒抜けだぞ！',
+      '조용히 해! 옆집에서 다 듣잖아!',
+    ],
+  },
+  tomorrow: {
+    kind: 'talk',
+    duration: 1.92,
+    lines: [
+      '聽日聽日！你日日都話聽日！',
+      'Tomorrow! Every day you say tomorrow!',
+      '明天明天，你天天都说明天！',
+      '明日って、毎日そればっかり！',
+      '내일, 내일! 맨날 내일이래!',
     ],
   },
 } as const

@@ -186,7 +186,9 @@ export function supperTable(root: Obj, h: Props) {
   const restingSticks = group(at)
   sticks(restingSticks, -0.047, 0.545, 0.058)
   batch(restingSticks)
-  sticks(top, 0.368, 0.433, 0.34)
+  const spare = group(at, 0.368, 0, 0.433)
+  sticks(spare, 0, 0, 0.34)
+  batch(spare)
   sticks(top, -0.532, -0.122, pi / 2)
   sticks(top, -0.01, -0.54, pi)
   // Oval platters and a shallow pool of hot oil.
@@ -500,6 +502,10 @@ export function supperTable(root: Obj, h: Props) {
       0.003 + 0.126 * (1 - slide) + Math.sin(t * 28) * 0.004 * Math.sin(m.guest * pi),
       0.503 - 0.12 * (1 - slide),
     )
+    const tug = ease((m.guest - 0.12) / 0.71)
+    spare.position.z = 0.433 + 0.046 * tug
+    spare.rotation.y = -0.26 * tug
+    bench.position.z = -1.66 + 0.029 * tug
     bench.rotation.z = -m.guest * 0.021
     restingSticks.visible = !m.watch
     own.p.visible = !m.leave && !m.watch

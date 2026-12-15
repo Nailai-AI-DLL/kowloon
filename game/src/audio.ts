@@ -191,11 +191,14 @@ export class Soundscape {
       this.roomVoice.filter.Q.value = 0.38
       this.roomVoice.panner.rolloffFactor = 1.27
       for (const id of Object.keys(clips) as Voice[]) {
-        this.pending[id] = loadAsset('sound/' + clips[id].url + '.mp3', async url => {
-          const r = await fetch(url)
-          if (!r.ok) throw Error('Audio unavailable')
-          this.sounds[id] = await c.decodeAudioData(await r.arrayBuffer())
-        }).catch(() => {
+        this.pending[id] = loadAsset(
+          (id === 'prize' ? 'sound/tenants/' : 'sound/') + clips[id].url + '.mp3',
+          async url => {
+            const r = await fetch(url)
+            if (!r.ok) throw Error('Audio unavailable')
+            this.sounds[id] = await c.decodeAudioData(await r.arrayBuffer())
+          },
+        ).catch(() => {
           // Captions and synthesized sounds still work after a failed decode.
         })
       }
@@ -784,7 +787,11 @@ export class Soundscape {
       const source = (this.talk = this.ctx.createBufferSource())
       source.buffer = clip
       const bus =
-        clips[id].speaker === 'television' ? this.tv : id === 'announcement' ? this.radio : this.voice
+        clips[id].speaker === 'television'
+          ? this.tv
+          : clips[id].speaker === 'speaker'
+            ? this.radio
+            : this.voice
       source.connect(bus.filter)
       source.start(0, offset)
     }
@@ -826,14 +833,10 @@ export class Soundscape {
     this.ping(426, 173, 0.059, 0.064, 0.037, undefined, 'triangle')
   }
   tune(upstairs = false) {
-    this.channel = (this.channel + 1) % 3
+    this.channel = (this.channel + 1) % (upstairs ? 3 : 4)
     if (this.ctx) {
-      this.tvNoise.gain.gain.setTargetAtTime(
-        this.channel === 2 ? 0.172 : this.channel === 0 ? 0 : 0.016,
-        this.ctx.currentTime,
-        0.09,
-      )
-      this.tv.gain.gain.setTargetAtTime(this.channel === 1 ? 0.68 : 0, this.ctx.currentTime, 0.016)
+      this.tvNoise.gain.gain.setTargetAtTime(this.channel === 0 ? 0 : 0.016, this.ctx.currentTime, 0.09)
+      this.tv.gain.gain.setTargetAtTime(this.channel !== 0 ? 0.68 : 0, this.ctx.currentTime, 0.016)
       if (!upstairs) {
         this.ping(2700, 830, 0.252, 0.23, 0, this.tvNoise.filter, 'noise')
         this.ping(680, 89, 0.078, 0.08)
@@ -886,7 +889,17 @@ export class Soundscape {
     for (let i = 0; i < 4; i++) this.ring([0.18, 2.55, -24.94 + 5.45 * i], 0.55, i * 0.46, 105)
     for (let i = 0; i < Math.max(2, this.previousTaps); i++) this.ring(pipe, 1.64, 2.94 + i * 0.23, 337)
   }
-  tick(eye: PerspectiveCamera, time: number, fly: number, flow = 1, opened = 0, flat = false, tv = false) {
+  tick(
+    eye: PerspectiveCamera,
+    time: number,
+    fly: number,
+    flow = 1,
+    opened = 0,
+    flat = false,
+    tv = false,
+    blade = 1,
+    burner = 1,
+  ) {
     if (!this.ctx || !this.active) return
     const c = this.ctx,
       now = c.currentTime
@@ -899,18 +912,18 @@ export class Soundscape {
     if (this.sealed === 1) return
     const warm = flat ? Math.min(1, Math.max(0, (x - 0.68) * 0.7)) : 0
     this.diningTV.gain.gain.setTargetAtTime(tv ? 0.032 * warm : 0, now, 0.06)
-    this.ceilingFan.gain.gain.setTargetAtTime(warm * (0.107 + 0.023 * Math.cos(time * 6.7)), now, 0.15)
-    this.kitchenBed.gain.gain.setTargetAtTime(warm * 0.053, now, 0.17)
+    this.ceilingFan.gain.gain.setTargetAtTime(
+      warm * blade * (0.107 + 0.023 * Math.cos(time * 6.7)),
+      now,
+      0.15,
+    )
+    this.kitchenBed.gain.gain.setTargetAtTime(warm * burner * 0.053, now, 0.17)
     this.upperFan.gain.gain.setTargetAtTime(
       this.motorOn ? (0.144 + 0.031 * Math.cos(7.2 * time)) * (1 - this.veil) : 0,
       now,
       0.39,
     )
-    this.hallNoise.gain.gain.setTargetAtTime(
-      (this.channel === 2 ? 0.156 : this.channel === 1 ? 0.014 : 0) * (1 - this.veil),
-      now,
-      0.067,
-    )
+    this.hallNoise.gain.gain.setTargetAtTime((this.channel !== 0 ? 0.014 : 0) * (1 - this.veil), now, 0.067)
     this.water.gain.gain.setTargetAtTime(0.166 * flow * (1 + 0.076 * Math.sin(time * 14.7)), now, 0.061)
     this.wheel.gain.gain.setTargetAtTime(0.096 + 0.029 * Math.cos(time * 5.77), now, 0.044)
     const blocked = x < -1.251 || z < -19.889

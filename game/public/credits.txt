@@ -1,5 +1,5 @@
 九龍寨城 ｜ KOWLOON — 坐入啲
-Prototype 04A.2 · 人聲
+Prototype 04A.4 · 有嘢郁
 
 An original first-person horror vignette inspired by Kowloon Walled City.
 Set on a fictional rainy night in Hong Kong, 14 March 1989.
@@ -8,13 +8,8 @@ Shops, phone numbers, events and voices are fictional.
 The game runs locally in your browser using Three.js and Web Audio.
 Shop signs, handbills, the shop dial and price tags use baked lettering.
 The title artwork and some surface textures were generated with OpenAI image generation.
-53 Cantonese lines use seven original voices designed with Fish Audio (Drama 3).
+Cantonese voices designed with Fish Audio. 53 Drama 3 clips from 04A.2 and 88 voice-design sample edits for 04A.3. All broadcasts are fictional.
 https://fish.audio/
-The remaining 70 Cantonese lines were synthesized with the default voice of CantoTTS
-https://github.com/typangaa/canto-tts
-https://huggingface.co/typangaa/canto-tts-nano
-The voice model is not included in the game.
-
 Laughter recordings (edited, retimed and mixed for the rooms)
 ezwa   Bursting out laughing, public domain via PDSounds
 https://commons.wikimedia.org/wiki/File:Bursting_out_laughing.ogg

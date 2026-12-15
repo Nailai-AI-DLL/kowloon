@@ -87,7 +87,7 @@ function makeJet() {
 
 const vertex = /* glsl */ `
   ${hallLighting}
-  uniform float clock;
+  uniform float clock; uniform vec4 room,haunt;
   attribute float kind;
   attribute float phase;
   varying float vKind,vFade;
@@ -137,6 +137,9 @@ const vertex = /* glsl */ `
     float d=length(pView.xyz);
     gl_PointSize=clamp(size/max(.216,-pView.z),1.,420.);
     gl_Position=projectionMatrix*pView;
+    if(k>6.5&&position.x>6.5)alpha*=room.z;
+    if(k>4.5&&k<5.5&&distance(position,vec3(3.085,4.062,-41.436))<.1)alpha*=room.x;
+    if(k>5.5&&k<6.5&&abs(position.z+39.76)<.1)alpha*=1.-.5*(haunt.x+haunt.y);
     vFade=(1.-switchedOff(-p.z))*alpha*smoothstep(.14,.66,d)*(1.-smoothstep(9.,20.,d));
   }
 `
@@ -156,6 +159,8 @@ export class Atmosphere {
   private group = new T.Group()
   private jet = makeJet()
   private power = { value: new T.Vector3(-100, 1, 0) }
+  room = { value: new T.Vector4(1, 1, 1, 0) }
+  haunt = { value: new T.Vector4() }
   private clock = { value: 0 }
   constructor(scene: T.Scene) {
     const points: number[] = [],
@@ -239,7 +244,7 @@ export class Atmosphere {
       transparent: true,
       blending: T.AdditiveBlending,
       depthWrite: false,
-      uniforms: { clock: this.clock, uOutage: this.power },
+      uniforms: { room: this.room, haunt: this.haunt, clock: this.clock, uOutage: this.power },
       vertexShader: vertex,
       fragmentShader: fragment,
     })

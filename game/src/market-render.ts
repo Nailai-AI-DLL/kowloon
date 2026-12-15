@@ -77,40 +77,60 @@ const plasticFragment = /*glsl*/ `
   }
 `
 const streamVertex = /*glsl*/ `
-  varying vec2 vUv;
-  uniform float t,flow;
-  void main(){
-    vec3 p=position;
-    float f=1.-uv.y;
-    p.xz*=max(.014,flow)*(.84+.106*sin(f*25.-t*23.)+.085*sin(t*34.+f*69.));
-    p.x+=f*.002*sin(f*22.-t*14.);
-    p.y-=(1.-flow)*.38;
-    vUv=uv;
-    gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
-  }
+ varying vec2 vUv;
+ varying vec3 ray,n;
+ uniform float t,flow;
+ void main(){
+   float h=1.-uv.y;
+   vec3 p=position;
+   float pulse=sin(h*42.-t*32.)+.4*sin(h*82.-t*55.);
+   p.xz*=sqrt(flow)*(.75+.042*pulse+.03*sin(uv.x*31.4+t*17.));
+   p.x+=h*h*.0028*pulse;
+   p.y-=pow(1.-flow,4.)*.34;
+   vUv=uv;
+   vec4 w=modelMatrix*vec4(p,1.);
+   ray=cameraPosition-w.xyz;
+   n=mat3(modelMatrix)*normal;
+   gl_Position=projectionMatrix*viewMatrix*w;
+ }
 `
 const streamFragment = /*glsl*/ `
-  varying vec2 vUv;
-  uniform float t,flow,power,torch;
-  void main(){
-    float beam=pow(.5+.5*sin(vUv.x*24.+sin(vUv.y*32.+t*31.)),4.);
-    float sheen=.3+.38*sin(vUv.y*66.+t*53.)+.28*sin(vUv.y*84.+t*63.);
-    gl_FragColor=vec4(vec3(.131,.216,.245)*(beam+.23)+vec3(1.,.548,.218)*power*(beam+.251*sheen)+vec3(torch*.23),flow*.641);
-  }
+ varying vec2 vUv;
+ varying vec3 ray,n;
+ uniform float t,flow,power,torch;
+ void main(){
+   float s=sin(73.*vUv.y+t*62.+vUv.x*9.);
+   vec3 N=normalize(n+vec3(.07*s,.22*s,.11*cos(38.*vUv.y+t*32.)));
+   vec3 r=reflect(-normalize(ray),N);
+   float edge=pow(1.-abs(dot(normalize(ray),N)),3.);
+   float glint=pow(max(0.,1.-abs(r.x+.33)),14.);
+   vec3 c=vec3(.036,.068,.075)+vec3(.38,.52,.55)*(edge+glint)+vec3(1.,.33,.095)*power*pow(max(r.z,0.),8.)+torch*.16;
+   gl_FragColor=vec4(c,sqrt(flow)*(.29+.5*edge+.22*glint));
+ }
 `
 const bowlFragment = /*glsl*/ `
-  varying vec2 vUv;
-  uniform float t,flow,power,torch;
-  void main(){
-    vec2 pos=vUv-.5;
-    float d=length(pos);
-    float s=sin(pos.x*57.-sin(t*6.)+pos.y*25.)*sin(pos.y*39.+t*3.);
-    float wave=sin(68.*d-17.*t+s)*exp(-d*6.)*flow;
-    float caustic=pow(.5+.5*sin(pos.x*15.+wave*13.+.2*sin(t*3.12)),8.);
-    float foam=exp(-35.*d)*flow*(.9+.3*sin(81.*t));
-    vec3 surface=vec3(.038,.086,.081)*(.75+caustic)+vec3(.55,.129,.06)*power*(.146+caustic*.48)+vec3(.055*wave+.26*foam+.096*torch+.012*s);
-    gl_FragColor=vec4(max(surface,vec3(.001)),1.);
-  }
+ varying vec2 vUv;
+ varying vec3 ray;
+ uniform float t,flow,power,torch,age;
+ void main(){
+   vec2 q=vUv-.5;
+   float d=length(q+vec2(.023,-.023));
+   float noise=sin(43.*q.x+t*4.)*cos(37.*q.y-t*3.);
+   float front=age-d*1.15;
+   float wave=flow*sin(81.*d-t*20.+noise*1.45)*exp(-6.*d);
+   if(front>0.)wave+=.46*exp(-front*7.-d*3.)*sin(front*42.);
+   float edge=smoothstep(.466,.502,length(q));
+   vec2 slope=normalize(q+.0001)*(wave*.26-edge*.19)+.023*vec2(noise,sin(q.y*55.+t));
+   vec3 N=normalize(vec3(slope.x,1.,-slope.y));
+   vec3 r=reflect(-normalize(ray),N);
+   float fres=.045+.955*pow(1.-max(0.,dot(N,normalize(ray))),4.);
+   float strip=exp(-abs(r.x+.27+r.z*.22)*45.);
+   vec3 sky=vec3(.17,.31,.34)*(.62+.22*noise+strip*3.)+vec3(3.,.65,.19)*power*pow(max(0.,r.y),12.);
+   float foam=flow*exp(-28.*d)*(.71+.35*sin(56.*t+noise*9.));
+   vec3 bed=vec3(.015,.031,.025)*(.64+.36*noise)+vec3(.038,.012,.004)*power*(.45+q.x);
+   bed+=vec3(.11,.075,.048)*smoothstep(.38,.49,length(q))*smoothstep(-.4,.24,q.y);
+   gl_FragColor=vec4(mix(bed,sky,fres)+foam*.55+torch*(.042+.15*strip)+edge*.029,.84+fres*.16);
+ }
 `
 export class MarketRender {
   pose = initialPose()
@@ -135,6 +155,7 @@ export class MarketRender {
     t: { value: 0 },
     open: { value: 0 },
     flow: { value: 1 },
+    age: { value: 10 },
     power: { value: 1 },
     torch: { value: 0 },
     glimpse: { value: 0 },
@@ -179,7 +200,7 @@ export class MarketRender {
     this.glass.frustumCulled = false
     strips.forEach(g => g.dispose())
     this.stream = new T.Mesh(
-      new T.CylinderGeometry(0.014, 0.009, 0.33, 11, 39, true),
+      new T.CylinderGeometry(0.014, 0.009, 0.33, 24, 64, true),
       new T.ShaderMaterial({
         uniforms: this.u,
         vertexShader: streamVertex,
@@ -190,16 +211,25 @@ export class MarketRender {
     )
     this.stream.position.set(wing.water[0], 0.901, wing.water[2])
     const pool = new T.Mesh(
-      new T.CircleGeometry(0.225, 40),
+      new T.CircleGeometry(0.216, 64),
       new T.ShaderMaterial({
         uniforms: this.u,
         vertexShader:
-          'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+          'varying vec2 vUv; varying vec3 ray; void main(){vUv=uv;ray=cameraPosition-(modelMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
         fragmentShader: bowlFragment,
+        transparent: true,
+        depthWrite: false,
       }),
     )
-    pool.position.set(1.287, 0.752, -15.56)
+    pool.position.set(1.29, 0.752, -15.543)
     pool.rotation.x = -Math.PI / 2
+    const rim = new T.Mesh(
+      new T.TorusGeometry(0.217, 0.003, 8, 64),
+      new T.MeshBasicMaterial({ color: 0x947358 }),
+    )
+    rim.position.set(1.29, 0.754, -15.543)
+    rim.rotation.x = -Math.PI / 2
+    this.group.add(rim)
     const dots = (n: number, color: number, size: number) => {
       const g = new T.BufferGeometry()
       g.setAttribute(
@@ -211,7 +241,7 @@ export class MarketRender {
       return points
     }
     this.flies = dots(11, 0x190d0a, 0.008)
-    this.waterDrops = dots(18, 0xdabaaa, 0.005)
+    this.waterDrops = dots(42, 0x9baaa6, 0.0026)
     this.group.add(this.stream, pool, this.flies, this.waterDrops)
     scene.add(this.group, this.glass)
     this.glass.visible = false
@@ -251,7 +281,8 @@ export class MarketRender {
     this.u.torch.value = torch
     this.u.glimpse.value = glimpse
     this.stream.visible = flow > 0.019
-    this.waterDrops.visible = flow > 0.065
+    const age = this.u.age.value
+    this.waterDrops.visible = flow > 0.065 || age < 0.22
     this.move(
       'bigLamp',
       wing.bigLamp,
@@ -297,17 +328,33 @@ export class MarketRender {
     p.needsUpdate = true
     const b = this.waterDrops.geometry.getAttribute('position')
     for (let i = 0; i < b.count; i++) {
-      const f = (t * 6.3 + i * 0.141) % 1
+      if (flow < 0.065) {
+        const f = Math.max(0, age) / 0.21
+        if (age < 0)
+          b.setXYZ(i, 1.28, 1.066 - 0.312 * Math.pow(Math.max(0, 1 + age / 0.254), 2) + i * 0.00016, -15.553)
+        else
+          b.setXYZ(
+            i,
+            1.28 + 0.049 * f * Math.sin(i * 4),
+            0.754 + (0.14 * f * (1 - f) * (i % 7)) / 7,
+            -15.553 + 0.049 * f * Math.cos(i * 4),
+          )
+        continue
+      }
+      const f = (t * (4.3 + (i % 4)) + i * 0.141) % 1
       b.setXYZ(
         i,
-        1.28 + 0.095 * f * Math.sin(i * 3.64),
-        0.754 + flow * 0.287 * f * (1 - f),
-        -15.553 + 0.115 * f * Math.cos(i * 3.64),
+        1.28 + 0.064 * f * Math.sin(i * 3.64),
+        0.754 + flow * (0.056 + 0.019 * (i % 9)) * f * (1 - f),
+        -15.553 + 0.064 * f * Math.cos(i * 3.64),
       )
     }
     b.needsUpdate = true
   }
   // Render the shop behind the strips before adding the refractive surface.
+  impact(age: number) {
+    this.u.age.value = age
+  }
   transmit(gl: T.WebGLRenderer, scene: T.Scene, camera: T.Camera) {
     if (!this.group.visible || camera.position.distanceToSquared(this.focus) > 93) return
     this.visible.setFromProjectionMatrix(

@@ -176,7 +176,27 @@ export function wash(parent: Obj, h: Props) {
   const dipper = group(root, 4.36, 1.124, 4.81)
   cyl(dipper, 0xc42914, 0, 0, 0, 0.109, 0.121, 0.089)
   rod(dipper, 0xb9210b, [0, 0.024, 0], [-0.306, 0.024, 0], 0.015)
-  const stream = cyl(root, 0x98cbbe, 4.56, 0.98, 4.78, 0.013, 0.31)
+  const water = new T.MeshPhongMaterial({
+    color: 0x66817e,
+    transparent: true,
+    opacity: 0.57,
+    depthWrite: false,
+    shininess: 95,
+    specular: 0xf2fffa,
+  })
+  const level = new T.Mesh(new T.CircleGeometry(0.063, 36), water)
+  level.rotation.x = -pi / 2
+  bowl.add(level)
+  const surface = new T.Mesh(new T.CircleGeometry(0.178, 48), water)
+  surface.position.y = 0.404
+  surface.rotation.x = -pi / 2
+  bucket.add(surface)
+  const tube = new T.CylinderGeometry(0.011, 0.006, 0.24, 12, 28, true)
+  const stream = new T.Mesh(tube, water)
+  stream.frustumCulled = false
+  root.add(stream)
+  const pos = tube.getAttribute('position'),
+    base = pos.clone()
   const glass = frosted(h),
     fog = frosted(h)
   const shutter = group(root, 3.101, 1.519, 3.237)
@@ -250,6 +270,28 @@ export function wash(parent: Obj, h: Props) {
       dipper.visible = m.pour >= 0 && m.pour < 1.73
       dipper.rotation.z = -ease(m.pour / 0.55) * 1.34
       stream.visible = m.pour > 0.38 && m.pour < 1.62
+      const fill = ease((m.pour - 0.4) / 1.24)
+      level.visible = fill > 0
+      level.position.y = 0.017 + 0.056 * fill
+      level.scale.setScalar(0.61 + 0.39 * fill)
+      if (stream.visible) {
+        const angle = -dipper.rotation.z
+        const x = 4.36 + 0.109 * Math.cos(angle) + 0.061 * Math.sin(angle)
+        const y = 1.124 - 0.109 * Math.sin(angle) + 0.061 * Math.cos(angle)
+        const flow = 0.24 + 0.76 * Math.sin(fill * pi)
+        for (let i = 0; i < pos.count; i++) {
+          const f = 0.5 - base.getY(i) / 0.24
+          const radius = flow * (1 + 0.13 * Math.sin(f * 43 - m.pour * 37))
+          pos.setXYZ(
+            i,
+            x + (4.56 - x) * f + base.getX(i) * radius,
+            y + (0.771 + level.position.y - y) * f * f,
+            4.81 - 0.03 * f + base.getZ(i) * radius,
+          )
+        }
+        pos.needsUpdate = true
+        tube.computeVertexNormals()
+      }
       shutter.position.x = 3.101 + m.sash * 1.261
       glass.emissive.setScalar(m.wipe > 0 && !m.child ? 0.225 * (1 - m.lights) : 0.026)
       fog.opacity = 0.94 - 0.877 * m.wipe

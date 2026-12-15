@@ -1,3 +1,5 @@
+import { Slosh } from './slosh'
+import { Broadcast } from './broadcast'
 import { projectResidents } from './figure/projection'
 import { feast } from './feast'
 import { Loft } from './tailor-render'
@@ -72,7 +74,16 @@ export class AlleyRenderer {
   private backdrop = new T.Color()
   private screen: FullScreenQuad
   cut = 0
+  private broadcast = new Broadcast()
+  programme = ''
+  slosh = new Slosh()
+  room = new T.Vector4(1, 1, 1, 0)
+  haunting = new T.Vector4()
   private common = {
+    uWater: { value: this.slosh.value },
+    uRoom: { value: this.room },
+    uHaunt: { value: this.haunting },
+    uProgramme: { value: this.broadcast.texture },
     uBridge: { value: new T.Vector4() },
     uPeek: { value: 0 },
     uFanAngle: { value: 0 },
@@ -332,6 +343,8 @@ export class AlleyRenderer {
     u.uBridge.value.set(bway.gust, bway.dark, bway.seep, bway.fade)
     u.uFoot.value.set(bway.last, time - bway.stamp, bway.leg, bway.footprints)
     u.uCross.value.set(bway.guest, bway.open, time - bway.player, bway.flight)
+    this.atmosphere.room.value = this.room
+    this.atmosphere.haunt.value = this.haunting
     this.atmosphere.update(time, this.fly, u.uOutage.value, bway.flight)
     this.atmosphere.mainPass = false
     eye.updateMatrixWorld()
@@ -339,6 +352,7 @@ export class AlleyRenderer {
       d = -pos.z
     this.market.update(time, light, d)
     const hall = this.landing.pose
+    this.slosh.update(time, pos.x, pos.z, eye.rotation.y, hall.bucket === 'carried', bway.gust, bway.guest)
     if (d > 18) this.landing.update(time, eye)
     u.uHouse.value.set(hall.wet, hall.red, hall.visitor, hall.arrival)
     u.uCircuit.value = this.market.pose.power
@@ -346,6 +360,7 @@ export class AlleyRenderer {
     u.uTime.value = time
     const phase = this.reducedFlicker ? 1 : time % 8.697
     u.uChannel.value = this.channel
+    if (d < 13) this.broadcast.draw(this.channel, time, this.programme)
     u.uVisitor.value = this.visitor
     u.uCut.value = this.cut
     u.uFlicker.value =

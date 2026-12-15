@@ -104,7 +104,16 @@ test('Waiting hears several households without immediate repetition or a loop', 
     if (i) {
       const last = f.heard[i - 1]
       assert.notEqual(s.id, last.id)
-      assert.ok(s.t - last.t > takes[last.id].duration + 1.9)
+      const reply =
+        {
+          homework: 'finished',
+          finished: 'testPaper',
+          stopTiles: 'rentReply',
+          rentReply: 'tomorrow',
+          tomorrow: 'hush',
+        }[last.id] === s.id
+      if (reply) assert.deepEqual(s.p, last.p)
+      assert.ok(s.t - last.t > takes[last.id].duration + (reply ? 0.29 : 1.9))
     }
 })
 test('Gate, radio, remembered pipe rhythm, lamp, seep and skipped tap persist separately', () => {

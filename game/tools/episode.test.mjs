@@ -42,6 +42,7 @@ test('Five language columns cover HTML, prompts and every audio cue', () => {
       .filter(name => name.endsWith('.mp3'))
       .sort(),
     Object.values(clips)
+      .filter(c => c.url !== 'tvMeal')
       .map(c => c.url + '.mp3')
       .sort(),
   )
@@ -59,19 +60,19 @@ test('Local voices and subtitles follow channel changes and the approach', () =>
   const { ep, calls, tick } = make()
   tick(0, 0.3)
   assert.equal(ep.caption, undefined)
-  tick(2, 3)
-  tick(5, 4)
-  tick(6.51, 6)
+  tick(2, 3, 0, 2)
+  tick(5, 4, 0, 2)
+  tick(6.51, 6, 0, 2)
   assert.equal(ep.caption, 'rain')
   ep.retune(6.7)
-  tick(7.33, 6, 0, 2)
+  tick(7.33, 6, 0, 0)
   assert.equal(ep.caption, undefined)
   tick(7.88, 6, 0, 1)
   tick(8.39, 9.44)
   tick(10, 13)
   tick(15.5, 14)
   tick(15.8, 14)
-  assert.deepEqual(calls, ['clock', 'rain', 'quiet', 'clock', 'quiet', 'announcement', 'request'])
+  assert.deepEqual(calls, ['clock', 'rain', 'quiet', 'intro', 'quiet', 'announcement', 'request'])
   tick(20)
   assert.equal(ep.caption, undefined)
   ep.act('radio', 21)
@@ -151,4 +152,34 @@ test('The curtain cannot close on a player and the scale settles after a press',
   tick(3, 17, 2, 1, 0.23)
   assert.ok(Math.abs(pose.needle) < 0.001)
   assert.equal(ep.passageOpen, false)
+})
+
+test('The witness bulletin is withheld until the supper ending, including after a full loop', () => {
+  for (const replay of [false, true]) {
+    const heard = []
+    const ep = new Episode({}, { say: k => heard.push(k), quiet() {}, effect() {} }, replay)
+    for (let f = 0; f < 60 * 54; f++) ep.tick(f / 60, 1 / 60, 0, -5, 1)
+    assert.deepEqual(
+      heard.slice(0, 4),
+      replay ? ['missing', 'two', 'update', 'window'] : ['intro', 'dateAir', 'missing', 'two'],
+    )
+    assert.equal(heard.includes('window'), replay)
+    assert.equal(heard.includes('update'), replay)
+  }
+})
+test('Shop TV interrupts news for weather, variety, silence and back to news', () => {
+  const { ep, tick, calls } = make()
+  for (let ch of [1, 2, 3, 0, 1]) {
+    const time = calls.length + 1
+    ep.retune(time)
+    tick(time + 0.4, 5, 0, ch)
+    assert.equal(ep.caption, [undefined, 'intro', 'clock', 'congrats'][ch])
+  }
+})
+test('Only one self-claim message per return to the alley', () => {
+  const calls = []
+  const ep = new Episode({}, { say: k => calls.push(k), quiet() {}, effect() {} }, true)
+  for (let i = 0; i < 12; i++) ep.act('radio', i * 10)
+  assert.equal(calls.filter(k => k === 'claim').length, 1)
+  for (const id of ['keys', 'clutter', 'store', 'mic']) assert.ok(calls.includes(id))
 })

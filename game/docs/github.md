@@ -6,9 +6,9 @@
 
 [繁體中文](https://nailai-ai-dll.github.io/kowloon/?lang=zh-Hant)　[English](https://nailai-ai-dll.github.io/kowloon/?lang=en)　[简体中文](https://nailai-ai-dll.github.io/kowloon/?lang=zh-Hans)　[日本語](https://nailai-ai-dll.github.io/kowloon/?lang=ja)　[한국어](https://nailai-ai-dll.github.io/kowloon/?lang=ko)
 
-香港，1989 年 3 月 14 日。龍津樓二樓有六個信箱。敲完走廊盡頭的鐵閘，記得回頭。204 室的馮婆婆留了飯給你。
+香港，1989 年 3 月 14 日。龍津樓二樓有六個信箱。敲完走廊盡頭的鐵閘，留意地上的影子。204 室的馮婆婆留了飯給你。
 
-Hong Kong, 14 March 1989. Six mailboxes on the landing. Knock at the last gate and turn around. Mrs Fung in Flat 204 has kept supper warm for you.
+Hong Kong, 14 March 1989. Six mailboxes on the landing. Knock at the last gate and watch the shadows on the floor. Mrs Fung in Flat 204 has kept supper warm for you.
 
 ## 坐入啲
 
@@ -40,4 +40,4 @@ On touch screens, drag on the left to move and on the right to look. Tap a promp
 
 Contains Cantonese swearing, unsettling sounds and flickering lights. Reduce flicker and camera bob in Settings. Requires WebGL 2. If the in-app browser cannot start the game, open the link in your usual browser.
 
-This repository contains the playable static build of Prototype 04A.2. [Credits and notices](./credits.txt).
+This repository contains the playable static build of Prototype 04A.4. [Credits and notices](./credits.txt).

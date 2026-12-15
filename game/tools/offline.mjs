@@ -43,7 +43,7 @@ html = html
   )
 const license = await fs.readFile('public/credits.txt', 'utf8')
 html = html.replace('</head>', () => '<!--\n' + license + '-->\n</head>')
-const dir = 'releases/04A.2'
+const dir = 'releases/04A.4'
 await fs.mkdir(dir, { recursive: true })
 await fs.writeFile(dir + '/Kowloon.html', html)
 console.log('Offline single-file build:', (Buffer.byteLength(html) / 1e6).toFixed(1), 'MB')

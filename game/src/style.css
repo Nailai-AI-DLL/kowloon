@@ -1232,3 +1232,31 @@ body.finale[data-state='playing'] #backToTitle {
   background: #b2572d9c;
   box-shadow: 0 0 0 1px #ebd4ab;
 }
+
+/* Keep captions and pause above the first-person matte. */
+#hud.turn {
+  --band: calc(var(--matte, 0) * clamp(5vh, (100vh - 100vw / 2.39) / 2, 15vh));
+  background: rgba(0, 0, 0, var(--blink, 0));
+}
+#hud.turn::before,
+#hud.turn::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--band);
+  background: #000;
+  pointer-events: none;
+}
+#hud.turn::after {
+  inset: auto 0 0;
+}
+#hud.turn :is(#help, #prompt, #dot, #stick, #torchTouch, #duckTouch) {
+  display: none;
+}
+#hud.turn #speech {
+  bottom: calc(var(--band) + 3vh);
+  z-index: 4;
+}
+#hud.turn #mobile {
+  z-index: 5;
+}
