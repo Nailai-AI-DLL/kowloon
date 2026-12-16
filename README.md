@@ -1,8 +1,14 @@
 # 九龍寨城　KOWLOON
 
-**04C《唔好開門》**　過床位嗰陣，行細聲啲。有人未瞓。
+**04C.1《唔好開門》 · 龍津樓信箱**
 
-Keep your footsteps light. Someone in the bunks is still awake.
+[**打開信箱牆 · Chapter select**](https://nailai-ai-dll.github.io/kowloon/?start=mail)
+
+揀一格信箱，抽出舊相，從十五個場景起點重遊寨城。每次都會重新開局。
+
+Pick a mailbox and take out a photograph to start at one of 15 checkpoints. Earlier actions do not carry over.
+
+[![龍津樓信箱 · Chapter select](./04c1/mail.jpg)](https://nailai-ai-dll.github.io/kowloon/?start=mail)
 
 [**第二根釘子之後 · Start 04C**](https://nailai-ai-dll.github.io/kowloon/?start=04c)　·　建議戴耳機遊玩。Headphones recommended.
 

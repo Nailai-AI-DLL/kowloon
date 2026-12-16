@@ -6,7 +6,7 @@ const browser = await chromium.launch({ channel: 'chrome', headless: true })
 try {
   for (const offline of [false, true]) {
     const base = offline
-      ? pathToFileURL('releases/04A.1/Kowloon.html').href
+      ? pathToFileURL('releases/04C.1/Kowloon.html').href
       : process.env.SITE || 'http://127.0.0.1:5193/'
     const p = await browser.newPage({ viewport: { width: 1180, height: 730 }, locale: 'zh-TW' })
     const errors = []
@@ -22,6 +22,14 @@ try {
     await p.waitForSelector('body[data-state=title] #chapter', { timeout: 45000 })
     assert.equal(await p.title(), '九龍寨城 ｜ KOWLOON — 唔好開門')
     await p.click('#chapter')
+    assert.equal(await p.locator('#boxes button').count(), 15)
+    await p.keyboard.press('ArrowRight')
+    assert.equal(await p.locator('#boxes [aria-pressed=true]').getAttribute('data-letter'), 'stairs')
+    await p.keyboard.press('Escape')
+    await p.waitForSelector('#mailroom', { state: 'hidden' })
+    await p.click('#chapter')
+    await p.click('[data-letter=dinner]')
+    await p.click('#mailStart')
     await p.waitForFunction(() =>
       document.querySelector('#speech.show #line')?.innerText.includes('幫阿媽開門'),
     )
@@ -76,7 +84,7 @@ try {
     // The 207 URL still starts with the original gate and blackout.
     await p.goto(base + '?start=207&lang=zh-Hant&v=04A')
     await p.waitForSelector('body[data-state=title]')
-    assert.ok(await p.locator('#chapter').isHidden())
+    assert.ok(await p.locator('#chapter').isVisible())
     assert.ok(
       await p.evaluate(async () => {
         const img = document.querySelector('#family')

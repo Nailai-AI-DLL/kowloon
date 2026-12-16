@@ -1,3 +1,4 @@
+import { mailbox } from './mail'
 import { Life } from './life'
 import { Turn } from './turn'
 import './style.css'
@@ -28,8 +29,10 @@ function startNight(where: string) {
 }
 import { Barber } from './barber'
 const skipShop = new URLSearchParams(location.search).get('start') ?? ''
-const nightLink = ['04c', 'clinic', 'beds', 'ming', 'peephole'].includes(skipShop)
-const shopLink = ['04b', 'mirror', 'barber', 'album'].includes(skipShop)
+const nightStarts = ['04c', 'clinic', 'beds', 'ming', 'peephole'],
+  nightLink = nightStarts.includes(skipShop)
+const shopStarts = ['04b', 'mirror', 'barber', 'album'],
+  shopLink = shopStarts.includes(skipShop)
 let shop: Barber | undefined,
   inShop = false
 function startBarber(where = '04b') {
@@ -48,12 +51,10 @@ const coarse = matchMedia('(any-pointer: coarse)').matches
 const at204 = ['204', 'bridge'].includes(new URLSearchParams(location.search).get('start') ?? '')
 const atDinner = new URLSearchParams(location.search).get('start') === 'dinner'
 const atDoor = new URLSearchParams(location.search).get('start') === 'door'
-const at207 = new URLSearchParams(location.search).get('start') === '207'
 let photo = 0
 let nextHint = 0,
   sawEnding = false
 let lastCue: Message | undefined
-const stairs = new URLSearchParams(location.search).get('start') === 'stairs'
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
 const review = import.meta.env.DEV && new URLSearchParams(location.search).has('inspect')
 const prefs: Settings = {
@@ -293,7 +294,14 @@ function title() {
 function lockFallback() {
   if (state === 'playing' && !locked) help('drag', 5.9)
 }
-function enter(door = atDoor, dinner = atDinner) {
+function enter(where = skipShop) {
+  const door = where === 'door',
+    dinner = where === 'dinner',
+    stairs = where === 'stairs',
+    at204 = where === '204' || where === 'bridge',
+    at207 = where === '207'
+  const nightLink = nightStarts.includes(where),
+    shopLink = shopStarts.includes(where)
   const fresh = state === 'title'
   if (!fresh && state !== 'pause') return
   if (fresh) {
@@ -337,8 +345,8 @@ function enter(door = atDoor, dinner = atDinner) {
   change('playing')
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
   if (inNight || inShop || !view.landing.pose.bridge.done) sound.resume()
-  if (fresh && nightLink) startNight(skipShop)
-  else if (fresh && shopLink) startBarber(skipShop)
+  if (fresh && nightLink) startNight(where)
+  else if (fresh && shopLink) startBarber(where)
   else if (fresh && !dinner)
     help(door ? 'doorHint' : at204 ? 'goBack' : at207 ? 'faceBack' : coarse ? 'touch' : 'help', 5.75)
   if (!coarse) {
@@ -554,8 +562,12 @@ function hud() {
 function events() {
   bindSettings()
   $('go').onclick = () => enter()
-  $('chapter').hidden = nightLink || shopLink || at207 || at204 || atDoor || atDinner
-  $('chapter').onclick = () => enter(false, true)
+  const openMail = mailbox(enter, () => (prefs.mute ? 0 : prefs.vol / 100))
+  let firstVisit = true
+  $('chapter').onclick = () => {
+    openMail(firstVisit ? (skipShop === 'bridge' ? '204' : skipShop) : '')
+    firstVisit = false
+  }
   $('leave').onclick = title
   $('backToTitle').onclick = act
   $('guide').onclick = () => panel('instructions')
@@ -595,6 +607,7 @@ function events() {
   })
   window.addEventListener('blur', pause)
   document.addEventListener('keydown', event => {
+    if (document.querySelector('#mailroom[open]')) return
     const code = event.code
     if (code === 'Escape') {
       if (sub) panel()
@@ -694,7 +707,7 @@ function events() {
 function run(now: number) {
   if (state === 'error') return
   requestAnimationFrame(run)
-  if (document.hidden) return
+  if (document.hidden || document.getElementById('mailroom')?.hasAttribute('open')) return
   const idle = state !== 'playing'
   if (idle && now - previous < (state === 'pause' ? 96 : 31)) return
   const dt = Math.min(0.065, (now - previous) / 1000)
@@ -856,6 +869,7 @@ async function boot() {
     import.meta.env.BASE_URL + (coarse ? 'compact/' : '') + 'photographs/family.webp'
   events()
   title()
+  if (skipShop === 'mail') $('chapter').click()
   if (import.meta.env.DEV && new URLSearchParams(location.search).has('qa'))
     Object.assign(window, { view, walk, sound, life, turn, getResidents: () => homes })
   if (review) {

@@ -64,6 +64,8 @@ try {
   assert.equal(await page.locator('#language').inputValue(), 'en')
   await shot('title')
   await click('#chapter')
+  await click('[data-letter=dinner]')
+  await click('#mailStart')
   await wait(() => getResidents().dinner.phase === 'invite')
   await go(0, () => view.eye.position.x > 44.84)
   await use('takeSeat')

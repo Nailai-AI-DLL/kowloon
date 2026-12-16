@@ -1,4 +1,4 @@
-# Kowloon · 04C 唔好開門
+# Kowloon · 04C.1 唔好開門
 
 在倉庫根目錄執行以下指令。使用 Node.js 22.22.3 測試。場景與音訊已隨附。
 
@@ -10,7 +10,7 @@ npm ci
 npm run dev
 ```
 
-Open the URL printed by Vite. Start the new chapter with `/?start=04b`. See [the sequence](src/barber.ts), [the set](src/barber-set.ts) and [the dialogue](src/barber-text.ts). Try `/?lang=zh-Hant`, `/?start=door`, `/?start=dinner` or `/figure.html` for the puppet studio.
+Open the URL printed by Vite. Use `/?start=mail` for [chapter select](src/mail.ts) or `/?start=04c` for the latest chapter. See [the sequence](src/barber.ts), [the set](src/barber-set.ts) and [the dialogue](src/barber-text.ts). Try `/?lang=zh-Hant`, `/?start=door`, `/?start=dinner` or `/figure.html` for the puppet studio.
 
 ## 改寫你的第一幕 · Make your first edit
 

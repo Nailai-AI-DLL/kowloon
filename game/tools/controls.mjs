@@ -141,6 +141,8 @@ try {
   await m.tap('#leave')
   await m.waitForSelector('body[data-state=title] #chapter')
   await m.tap('#chapter')
+  await m.tap('[data-letter=door]')
+  await m.tap('#mailStart')
   await m.waitForSelector('#prompt.show')
   assert.equal(await m.innerText('#prompt.show span'), '敲木門')
   await m.tap('#prompt')
