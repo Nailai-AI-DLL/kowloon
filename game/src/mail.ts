@@ -172,7 +172,10 @@ export function mailbox(start: (key: string) => void, volume: () => number) {
       ['wall', 'materials/flake.webp'],
       ['photos', photo],
     ]) {
-      dialog.style.setProperty('--' + k, 'url("' + (window.kowloonFiles?.[path] ?? './' + path) + '")')
+      dialog.style.setProperty(
+        '--' + k,
+        'url("' + (window.kowloonFiles?.[path] ?? new URL(path, document.baseURI).href) + '")',
+      )
     }
     const idx = letters.findIndex(l => l[0] === initial)
     select(idx >= 0 ? idx : chosen)
