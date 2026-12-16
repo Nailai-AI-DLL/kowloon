@@ -1,6 +1,8 @@
 // Cantonese audio in every locale. The five lines are in the same order as languages in i18n.ts.
 import { barberTakes } from './barber-text'
+import { nightTakes } from './night-text'
 export const takes = {
+  ...nightTakes,
   ...barberTakes,
   oldAsk: {
     kind: 'story',

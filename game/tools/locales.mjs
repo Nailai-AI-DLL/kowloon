@@ -58,7 +58,7 @@ try {
     }
     await p.goto(i === 1 ? base : base + '?lang=' + lang)
     await p.waitForSelector('[data-state=title] #go', { timeout: 45000 })
-    assert.equal(await p.title(), '九龍寨城 ｜ KOWLOON — 邊個呀？')
+    assert.equal(await p.title(), '九龍寨城 ｜ KOWLOON — 唔好開門')
     assert.equal(await p.locator('#language').inputValue(), lang)
     assert.equal(await p.innerText('#go'), start)
     const chapter = await p.innerText('#chapter')

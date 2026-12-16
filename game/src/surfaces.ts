@@ -619,7 +619,7 @@ export const finish = /* glsl */ `
   varying vec2 vUv;
   uniform sampler2D uScreen;
   uniform vec4 uBridge;
-  uniform float uTime,uExposure;
+  uniform float uTime,uExposure,uLens;
   uniform vec2 uSize;
   float noise(vec2 p){
     return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));
@@ -631,11 +631,23 @@ export const finish = /* glsl */ `
     vec2 uv=vUv;
     vec2 centered=uv-.5;
     float r2=dot(centered,centered);
+    float rim=0.;
+    if(uLens>.5){
+      vec2 lens=centered*uSize/min(uSize.x,uSize.y)*2.08;
+      rim=length(lens);
+      if(rim>=1.){gl_FragColor=vec4(.002,.002,.002,1.);return;}
+      uv=.5+lens*(.292+.177*rim*rim);
+    }
     vec3 base=texture2D(uScreen,uv).rgb;
+    if(uLens>.5){
+      base.r=texture2D(uScreen,uv+(uv-.5)*.009*rim).r;
+      base.b=texture2D(uScreen,uv-(uv-.5)*.009*rim).b;
+    }
     vec3 halo=textureLod(uScreen,uv,3.).rgb*.27+textureLod(uScreen,uv,4.5).rgb*.29+
               textureLod(uScreen,uv,5.5).rgb*.27+textureLod(uScreen,uv,6.8).rgb*.17;
     vec3 c=base+.274*max(halo-.117,0.)+.044*halo;
     c*=uExposure*(1.-smoothstep(.02,.62,r2)*.68);
+    c*=1.-smoothstep(.69,1.,rim);
     c=film(c);
     c=mix(vec3(dot(c,vec3(.239,.641,.12))),c,.948);
     c=pow(max(vec3(0.),c),vec3(.465,.452,.45));

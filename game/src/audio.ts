@@ -102,6 +102,8 @@ export class Soundscape {
   }
   reset() {
     this.inShop = false
+    this.night = false
+    this.nightSound(0, 0, 0, false, true)
     if (this.shopFan && this.ctx) this.shopFan.gain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.015)
     this.pause()
     this.quiet()
@@ -322,6 +324,44 @@ export class Soundscape {
   }
   get ready() {
     return Promise.all([...Object.values(this.pending), this.tenantReady])
+  }
+  recordCue?: (effect: Noise) => void
+  private nightBeds?: Track[]
+  private night = false
+  enterNight() {
+    this.shop()
+    this.night = true
+    if (!this.ctx) return
+    if (!this.nightBeds) {
+      this.nightBeds = (
+        [
+          [0, 2.29, -23.27],
+          [1.53, 1.15, -28.54],
+          [-0.6, 1, -15],
+          [-1.36, 0.91, -31.14],
+        ] as Pos[]
+      ).map((p, i) => {
+        const a = this.spatial(p, 0, 1.84)
+        this.loop(a.filter, [294, 2200, 3961, 1904][i], 1.03)
+        this.osc(a.filter, [86, 103, 1773, 66][i], i === 2 ? 0.111 : 0.052, 'triangle')
+        return a
+      })
+    }
+  }
+  nightSound(t: number, fan: number, drill: number, tape: boolean, after: boolean) {
+    if (!this.ctx || !this.nightBeds) return
+    const levels = [
+      fan * (0.155 + 0.043 * Math.sin(t * 9)),
+      fan * 0.046,
+      drill * (0.188 + 0.046 * Math.sin(t * 19)),
+      tape ? 0.085 : 0,
+    ]
+    this.nightBeds.forEach((a, i) =>
+      a.gain.gain.setTargetAtTime(after ? 0 : levels[i], this.ctx!.currentTime, 0.051),
+    )
+  }
+  replayTap(p: Pos) {
+    if (this.ctx && this.active) this.ring(p, 0.852, 0, 189)
   }
   private inShop = false
   shop() {
@@ -675,6 +715,7 @@ export class Soundscape {
   }
   domestic(effect: Noise, p: Pos, force?: number) {
     if (!this.ctx || !this.active) return
+    if (!this.inShop) this.recordCue?.(effect)
     if (effect === 'bell') {
       this.ring(p, 0.94, 0, 1234)
       this.ring(p, 0.55, 0.086, 1213)
@@ -684,7 +725,12 @@ export class Soundscape {
       this.ring(p, 1.14, 0, 338)
       return
     }
-    const impact = force === undefined ? 1 : 1.14 + 0.36 * unit(force)
+    const impact =
+      force === undefined
+        ? 1
+        : this.inShop && (effect === 'step' || effect === 'wetStep')
+          ? force
+          : 1.14 + 0.36 * unit(force)
     const track = this.spatial(p, impact, 1.43)
     if (this.workshopEffect(effect, track)) return
     const bus = track.filter
@@ -1049,7 +1095,7 @@ export class Soundscape {
       this.passerAt = -Infinity
     }
     if (this.inShop && this.shopFan) {
-      const gain = z < -12 ? 0.128 + 0.027 * Math.cos(time * 21) : 0
+      const gain = !this.night && z < -12 ? 0.128 + 0.027 * Math.cos(time * 21) : 0
       this.shopFan.gain.gain.setTargetAtTime(gain, now, 0.12)
     }
     if (this.sealed === 1) return

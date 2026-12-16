@@ -128,6 +128,7 @@ export class AlleyRenderer {
     uCut: { value: 0 },
     uBeamMatrix: { value: new T.Matrix4() },
     uFlash: { value: new T.Vector3() },
+    uLens: { value: 0 },
     uExposure: { value: 0.89 },
     uSource: { value: Array.from({ length: 7 }, () => new T.Vector4()) },
     uPower: { value: Array.from({ length: 7 }, () => new T.Vector3()) },
@@ -346,6 +347,20 @@ export class AlleyRenderer {
     progress(1)
   }
   library = new Map<string, T.Texture>()
+  peephole(time: number, exposure: number) {
+    // The circular lens samples a square, independent of viewport orientation.
+    const aspect = this.eye.aspect
+    this.eye.aspect = 1
+    this.eye.updateProjectionMatrix()
+    this.common.uLens.value = 1
+    try {
+      this.draw(time, 0, exposure)
+    } finally {
+      this.eye.aspect = aspect
+      this.eye.updateProjectionMatrix()
+      this.common.uLens.value = 0
+    }
+  }
   drawShop(scene: T.Scene, time: number, exposure: number, fade: number) {
     this.common.uBridge.value.set(0, 0, 0, fade)
     this.common.uExposure.value = exposure

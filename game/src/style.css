@@ -1260,3 +1260,23 @@ body.finale[data-state='playing'] #backToTitle {
 #hud.turn #mobile {
   z-index: 5;
 }
+#hud.nightPage #help {
+  top: 70%;
+  bottom: auto;
+}
+#hud.nightPage #prompt {
+  top: 91%;
+  bottom: auto;
+}
+#hud.nightPage #dot,
+#hud.lens #dot {
+  display: none;
+}
+#hud.lens #prompt {
+  display: none;
+}
+#hud.nightPage #help.show {
+  opacity: 1;
+  transition: none;
+  background: #080605ed;
+}

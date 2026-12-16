@@ -142,6 +142,11 @@ function loose(root: T.Group) {
   return list
 }
 export class Life {
+  replayHall() {
+    this.root.visible = true
+    for (const o of this.objects) o.g.visible = o.p[0] < 1
+    this.cup.visible = this.hanger.visible = true
+  }
   private root = new T.Group()
   private objects = loose(this.root)
   private thread = box(this.root, 0x98231c, 0.004, 0.003, 1)

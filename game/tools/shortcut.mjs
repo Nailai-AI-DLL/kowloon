@@ -20,7 +20,7 @@ try {
     if (offline) await p.context().setOffline(true)
     await p.goto(base + '?lang=zh-Hant&v=04A')
     await p.waitForSelector('body[data-state=title] #chapter', { timeout: 45000 })
-    assert.equal(await p.title(), '九龍寨城 ｜ KOWLOON — 邊個呀？')
+    assert.equal(await p.title(), '九龍寨城 ｜ KOWLOON — 唔好開門')
     await p.click('#chapter')
     await p.waitForFunction(() =>
       document.querySelector('#speech.show #line')?.innerText.includes('幫阿媽開門'),

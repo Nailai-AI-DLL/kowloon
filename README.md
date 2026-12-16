@@ -1,10 +1,12 @@
 # 九龍寨城　KOWLOON
 
-**04B.1《邊個呀？》**　街坊靜咗。風扇仲轉緊。啱啱跌落地嗰聲，係咪喺你後面？
+**04C《唔好開門》**　過床位嗰陣，行細聲啲。有人未瞓。
 
-The neighbours have gone quiet. The fan is still turning. Did something just hit the floor behind you?
+Keep your footsteps light. Someone in the bunks is still awake.
 
-[**龍津路 · Listen on Lung Chun Road**](https://nailai-ai-dll.github.io/kowloon/?start=stairs)　·　建議戴耳機遊玩。Headphones recommended.
+[**第二根釘子之後 · Start 04C**](https://nailai-ai-dll.github.io/kowloon/?start=04c)　·　建議戴耳機遊玩。Headphones recommended.
+
+[![仁安牙科 · 04C](./04c/clinic.jpg)](https://nailai-ai-dll.github.io/kowloon/?start=04c)
 
 [**從晚飯後開始 · Start 04B**](https://nailai-ai-dll.github.io/kowloon/?start=04b)
 

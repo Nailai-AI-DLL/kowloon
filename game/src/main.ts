@@ -12,8 +12,23 @@ import { AlleyRenderer } from './renderer'
 import { Soundscape } from './audio'
 import { Walker, type Settings } from './walk'
 
+import { Night } from './night'
+import { Echoes } from './echoes'
+let echoes = new Echoes(),
+  night: Night | undefined,
+  inNight = false
+function startNight(where: string) {
+  turn.reset()
+  shop ??= new Barber(view, walk, sound, prefs, coarse)
+  night ??= new Night(view, walk, sound, prefs, shop)
+  inShop = false
+  inNight = true
+  night.start(where, echoes)
+  if (review) Object.assign(window, { night, echoes })
+}
 import { Barber } from './barber'
 const skipShop = new URLSearchParams(location.search).get('start') ?? ''
+const nightLink = ['04c', 'clinic', 'beds', 'ming', 'peephole'].includes(skipShop)
 const shopLink = ['04b', 'mirror', 'barber', 'album'].includes(skipShop)
 let shop: Barber | undefined,
   inShop = false
@@ -140,15 +155,17 @@ function syncLabels() {
   $('go').querySelector('span')!.textContent = t(
     state === 'pause'
       ? 'resume'
-      : shopLink
-        ? 'playBarber'
-        : atDinner
-          ? 'enterDinner'
-          : atDoor
-            ? 'enterDoor'
-            : at204
-              ? 'enter204'
-              : 'start',
+      : nightLink
+        ? 'playNight'
+        : shopLink
+          ? 'playBarber'
+          : atDinner
+            ? 'enterDinner'
+            : atDoor
+              ? 'enterDoor'
+              : at204
+                ? 'enter204'
+                : 'start',
   )
   $('help').textContent = t(helpID)
   lastPrompt = undefined
@@ -231,6 +248,12 @@ function pause() {
   if (document.pointerLockElement) document.exitPointerLock()
 }
 function title() {
+  night?.reset()
+  inNight = false
+  echoes = new Echoes()
+  sound.recordCue = id => {
+    if (['bell', 'canKick', 'broomFall', 'fan'].includes(id)) echoes.capture(id, time)
+  }
   if (shop) shop.photo.hidden = true
   inShop = false
   spoken = lastPrompt = undefined
@@ -313,8 +336,9 @@ function enter(door = atDoor, dinner = atDinner) {
   }
   change('playing')
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
-  if (!view.landing.pose.bridge.done) sound.resume()
-  if (fresh && shopLink) startBarber(skipShop)
+  if (inNight || inShop || !view.landing.pose.bridge.done) sound.resume()
+  if (fresh && nightLink) startNight(skipShop)
+  else if (fresh && shopLink) startBarber(skipShop)
   else if (fresh && !dinner)
     help(door ? 'doorHint' : at204 ? 'goBack' : at207 ? 'faceBack' : coarse ? 'touch' : 'help', 5.75)
   if (!coarse) {
@@ -349,7 +373,26 @@ function inspectPhoto(side: number) {
   if (!side) homes.flat.readPhoto(time)
 }
 function act() {
+  if (
+    state === 'playing' &&
+    turn.active &&
+    echoes.knocks.length &&
+    time - echoes.start < 3.4 &&
+    time > cooldown
+  ) {
+    sound.knockDoor([0, 3.42, -47.37])
+    echoes.knock(time)
+    cooldown = time + 0.34
+    return
+  }
   if (turn.active || state !== 'playing' || cooldown > time) return
+  if (inNight && night) {
+    if (night.stage === 'end') {
+      if (document.pointerLockElement) document.exitPointerLock()
+      title()
+    } else night.act()
+    return
+  }
   if (inShop && shop) {
     if (shop.stage === 'end') {
       if (document.pointerLockElement) document.exitPointerLock()
@@ -429,9 +472,10 @@ function act() {
         turn.begin(walk, time)
         helpUntil = 0
       }
+      echoes.knock(time)
       homes.knockLast(time)
     } else homes.door(spot.position, time)
-    cooldown = time + (id === 'landing' ? 2.686 : 1.1)
+    cooldown = time + (id === 'landing' ? 2.686 : id === 'lastDoor' ? 0.34 : 1.1)
   } else {
     const message = episode.act(id, time)
     cooldown = time + (id === 'curtain' ? 0.743 : 0.512)
@@ -510,7 +554,7 @@ function hud() {
 function events() {
   bindSettings()
   $('go').onclick = () => enter()
-  $('chapter').hidden = shopLink || at207 || at204 || atDoor || atDinner
+  $('chapter').hidden = nightLink || shopLink || at207 || at204 || atDoor || atDinner
   $('chapter').onclick = () => enter(false, true)
   $('leave').onclick = title
   $('backToTitle').onclick = act
@@ -563,7 +607,7 @@ function events() {
     }
     if (!inputEvents.has(code) || event.metaKey || event.altKey) return
     event.preventDefault()
-    if (event.repeat || turn.active) return
+    if (event.repeat || (turn.active && code !== 'KeyE')) return
     walk.held.add(code)
     if (view.landing.pose.bridge.done && code !== 'KeyE') return
     if (code === 'KeyF') walk.toggle()
@@ -655,10 +699,23 @@ function run(now: number) {
   if (idle && now - previous < (state === 'pause' ? 96 : 31)) return
   const dt = Math.min(0.065, (now - previous) / 1000)
   previous = now
+  if (inNight && night) {
+    if (!idle) {
+      time += dt
+      night.tick(dt)
+    }
+    if (night.stage === 'peek') life.replayHall()
+    night.draw()
+    return
+  }
   if (inShop && shop) {
     if (!idle) {
       time += dt
       shop.tick(dt)
+    }
+    if (shop.stage === 'end' && !idle) {
+      startNight('04c')
+      return
     }
     shop.draw()
     return

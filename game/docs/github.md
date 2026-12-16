@@ -10,13 +10,13 @@
 
 Hong Kong, 14 March 1989. Six mailboxes on the landing. Knock at the last gate and turn around. Mrs Fung in Flat 204 has kept supper warm for you.
 
-## 邊個呀？
+## 唔好開門
 
-[晚飯之後 · After supper](https://nailai-ai-dll.github.io/kowloon/?start=04b)
+[第二根釘子之後 · After the second nail](https://nailai-ai-dll.github.io/kowloon/?start=04c)　·　[晚飯之後 · After supper](https://nailai-ai-dll.github.io/kowloon/?start=04b)
 
 聽到有人叫你，唔好應。走過公廁，在洗手盆前停一停。永安理髮還未打烊。
 
-If someone calls you, don’t answer. Stop by the washbasin on your way through. The barber is still open.
+If someone calls you, don’t answer. Keep your steps light past the bunks. Someone is awake.
 
 ## 坐入啲
 
@@ -48,4 +48,4 @@ On touch screens, drag on the left to move and on the right to look. Tap a promp
 
 Contains Cantonese swearing, unsettling sounds and flickering lights. Reduce flicker and camera bob in Settings. Requires WebGL 2. If the in-app browser cannot start the game, open the link in your usual browser.
 
-This repository contains the playable static build of Prototype 04B.1. [Credits and notices](./credits.txt).
+This repository contains the playable static build of Prototype 04C. [Credits and notices](./credits.txt).
