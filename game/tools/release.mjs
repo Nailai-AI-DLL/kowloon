@@ -5,9 +5,9 @@ import { dirname, resolve } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import assert from 'node:assert/strict'
 import sharp from 'sharp'
-const out = '.cache/04B-site'
+const out = '.cache/04B.1-site'
 const site = 'https://nailai-ai-dll.github.io/kowloon/'
-const release = resolve('releases/04B')
+const release = resolve('releases/04B.1')
 const allowed =
   /^(?:index\.html|\.nojekyll|(?:ink|seal)\.svg|credits\.txt|wait-for-him\.jpg|assets\/[\w-]+\.(?:js|css)|(?:compact\/)?(?:materials|photographs|scene)\/[\w-]+\.webp|scene\/alley\.(?:bin|json)|sound\/(?:intro|dateAir|missing|two|update|window|tempAir|congrats|cooker|mic|store|clutter|keys|claim|clock|rain|mist|notice|request|thanks|lights|tenants\/[a-zA-Z0-9]+)\.mp3)$/
 const files = (await readdir('dist', { recursive: true })).filter(f => allowed.test(f)).sort()

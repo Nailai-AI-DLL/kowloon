@@ -362,3 +362,17 @@ test('Supper clues can be explored out of order without skipping the photo or re
   )
   assert.equal(f.events.filter(e => e.id === 'knuckle').length, 3)
 })
+
+test('Idle households leave room for corridor sounds between conversations', () => {
+  let seed = 17
+  const f = fixture(() => ((seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296))
+  f.walk(37.5, 180)
+  const chatter = f.heard.filter(s => !s.plot)
+  assert.ok(chatter.length > 0 && chatter.length <= 21)
+  for (let i = 1; i < chatter.length; i++) {
+    const previous = chatter[i - 1]
+    const current = chatter[i]
+    if (previous.p !== current.p)
+      assert.ok(current.t - previous.t >= takes[previous.id].duration + 7.5)
+  }
+})

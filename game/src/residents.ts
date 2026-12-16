@@ -25,6 +25,9 @@ export type Noise =
   | 'ruler'
   | 'nail'
   | 'nailDrop'
+  | 'broomFall'
+  | 'canKick'
+  | 'tube'
   | 'timber'
   | 'rustle'
   | 'rattle'
@@ -55,7 +58,7 @@ export type HouseAudio = {
   court?(x: number, flight: number, open: number, ending: number): void
   tailor?(x: number, speeds: number[], fan: number, tape: boolean, closed: number): void
   hush(): void
-  domestic(effect: Noise, p: XYZ): void
+  domestic(effect: Noise, p: XYZ, force?: number): void
   acoustics(gain: number, cutoff: number, fan: boolean, leak: number, veil: number): void
 }
 function room(x: number, y: number, z: number, shy: number, ...lines: Take[]) {
@@ -268,11 +271,11 @@ export class Residents {
     this.stop()
     this.line = { id, p, start: t, end: t + duration(id), story, shy, level: 1 }
     if (kind(id) === 'laugh') {
-      this.nextLaugh = this.line.end + 60
+      this.nextLaugh = this.line.end + 90
       this.lastLaugh = id
     }
     this.sound.neighbour(id, p, story)
-    this.next = this.line.end + 2.24 + this.random() * 3.31
+    this.next = this.line.end + 7.5 + this.random() * 7.5
     if (id === 'mahjong') this.effect(t + 0.415, 'tiles', p)
     if (id === 'steam' || id === 'dinner') this.effect(t + 0.363, 'hiss', p)
   }
@@ -310,12 +313,12 @@ export class Residents {
     if (this.doorstep || t < this.nextComplaint || t < (this.answerAfter.get(p[2]) ?? 0)) return
     this.hush(t, 3.6)
     this.answerAfter.set(p[2], t + 3.6)
-    if (this.random() >= 0.38) return
+    if (this.random() >= 0.26) return
     const pool = doorReplies.filter(id => !this.lastComplaint.includes(id))
     const id = pool[Math.floor(this.random() * pool.length)]
     this.doorstep = { id, p, at: t + 0.62 + this.random() * 1.14 }
     this.answerAfter.set(p[2], t + 14)
-    this.nextComplaint = t + 5.5
+    this.nextComplaint = t + 10
   }
   private reply = at.old
   private react(id: Anecdote, t: number, delay: number, source: XYZ) {
@@ -417,12 +420,12 @@ export class Residents {
       !main && t >= this.nextLaugh
         ? home.lines.find(id => kind(id) === 'laugh' && id !== this.lastLaugh)
         : undefined
-    const id = laugh && this.random() < 0.16 ? laugh : options[Math.floor(this.random() * options.length)]
+    const id = laugh && this.random() < 0.1 ? laugh : options[Math.floor(this.random() * options.length)]
     this.recent = this.recent.filter(s => s !== id)
     this.recent.push(id)
     if (this.recent.length > 9) this.recent.shift()
     this.lastHome = best
-    this.later[best] = t + 13 + this.random() * 13
+    this.later[best] = t + 22 + this.random() * 18
     const replies: Take[] =
       id === 'homework'
         ? ['finished', 'testPaper']
@@ -620,12 +623,12 @@ export class Residents {
           (a.story
             ? 1.07
             : kind(a.id) === 'knock'
-              ? 1.04
+              ? 0.78
               : kind(a.id) === 'rage'
-                ? 0.938
+                ? 0.57
                 : kind(a.id) === 'laugh'
-                  ? 0.693
-                  : 0.788)
+                  ? 0.42
+                  : 0.49)
       }
     }
     if (this.events.length)

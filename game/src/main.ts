@@ -757,6 +757,7 @@ function run(now: number) {
       view.landing.pose.tv,
       life.blade,
       view.room.z,
+      prefs.steady,
     )
     hud()
     const elapsed = time - guestAt

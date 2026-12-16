@@ -73,7 +73,7 @@ function loose(root: T.Group) {
     list.push({ g, p, kind, sound, r, start: Infinity, hit: false, force: 1 })
     return g
   }
-  const broom = add('broom', [-0.69, 1.989, -36.91], 'timber', 0.55)
+  const broom = add('broom', [-0.69, 1.989, -36.91], 'broomFall', 0.55)
   drum(broom, 0x684c31, 0.014, 1.15, 0.75)
   part(broom, new T.CylinderGeometry(0.036, 0.127, 0.268, 18), 0x92734a, 0, 0.134).scale.z = 0.38
   for (const y of [0.186, 0.208, 0.24]) drum(broom, 0x622a1e, 0.124 - y * 0.31, 0.013, y).scale.z = 0.41
@@ -81,7 +81,7 @@ function loose(root: T.Group) {
     [0.27, -37.68],
     [-0.37, -43.38],
   ]) {
-    const can = add('can', [x, 2.019, z], 'rattle', 0.335)
+    const can = add('can', [x, 2.019, z], 'canKick', 0.335)
     const tab = part(can, new T.TorusGeometry(0.009, 0.002, 5, 12), 0xc0bba2, 0, -0.062, 0.005)
     tab.rotation.x = Math.PI / 2
     tab.scale.y = 1.55
@@ -260,6 +260,12 @@ export class Life {
       }
       this.relight = Infinity
     }
+    if (!steady)
+      for (const k of [0, 3]) {
+        const age = t - this.at[k]
+        if (this.on[k] && age >= 0.065 && age - dt < 0.065)
+          this.audio.domestic('tube', controls[k === 3 ? 6 : k])
+      }
     const light = (k: number) =>
       Number(this.on[k]) *
       (steady ? 1 : 1 - 0.9 * (smooth(t - this.at[k], 0.065, 0.1) - smooth(t - this.at[k], 0.18, 0.21)))
@@ -339,7 +345,8 @@ export class Life {
       }
       if (!o.hit && (kind !== 'broom' || f > 0.665)) {
         o.hit = true
-        this.audio.domestic(o.sound, p)
+        // The handle lands over a metre from the bristles.
+        this.audio.domestic(o.sound, kind === 'broom' ? [p[0], p[1], p[2] - 1.12] : p, o.force)
         if (x < 1 && !homes.answered && this.odds.try('reply', 0.2, t, quiet)) this.reply = t + 1.12
       }
     }

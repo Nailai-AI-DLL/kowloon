@@ -146,7 +146,7 @@ export class Dinner {
   private line(id: Take, at = 0, p: XYZ = mum, story = true) {
     this.once(id, at, () => {
       this.pending = { id, p, story }
-      this.nextAmbient = this.since + this.age + takes[id].duration + 3
+      this.nextAmbient = this.since + this.age + takes[id].duration + 7
     })
   }
   private fx(id: Noise, at: number, p: XYZ, tag = this.phase + at) {

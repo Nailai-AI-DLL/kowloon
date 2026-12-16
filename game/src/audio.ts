@@ -43,6 +43,7 @@ export class Soundscape {
   private workshopPlaying = false
   private sealed = 0
   private roomVoice!: Track
+  private shopFan?: Track
   private upperFan!: Track
   private upstairsWater!: Track
   private hallNoise!: Track
@@ -101,6 +102,7 @@ export class Soundscape {
   }
   reset() {
     this.inShop = false
+    if (this.shopFan && this.ctx) this.shopFan.gain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.015)
     this.pause()
     this.quiet()
     this.hush()
@@ -329,6 +331,13 @@ export class Soundscape {
     this.leaveWorkshop()
     this.leaveCourt()
     this.sealed = 1
+    if (!this.shopFan) {
+      const fan = (this.shopFan = this.spatial([-1.621, 1.83, -19.51], 0, 1.55))
+      this.loop(fan.filter, 207, 0.85)
+      this.loop(fan.filter, 824, 1.21)
+      this.osc(fan.filter, 98, 0.087, 'triangle')
+      this.osc(fan.filter, 101.34, 0.041)
+    }
     this.indoors.gain.setTargetAtTime(0.13, this.ctx.currentTime, 0.17)
   }
   scissors(p: Pos) {
@@ -573,7 +582,7 @@ export class Soundscape {
     const airflow = unit(fan)
     b.hub.frequency.setTargetAtTime(38 + 55 * airflow, now, 0.16)
     b.fan.filter.frequency.setTargetAtTime(cutoff, now, 0.096)
-    b.fan.gain.gain.setTargetAtTime(floor * airflow * (0.083 + 0.015 * Math.cos(now * 7.6)), now, 0.081)
+    b.fan.gain.gain.setTargetAtTime(floor * airflow * (0.109 + 0.025 * Math.cos(now * 7.6)), now, 0.081)
     b.tape.gain.gain.setTargetAtTime(tape ? 0.021 * upstairs : 0, now, 0.019)
   }
   private workshopEffect(effect: Noise, track: Track) {
@@ -664,7 +673,7 @@ export class Soundscape {
     track.panner.panningModel = 'HRTF'
     return true
   }
-  domestic(effect: Noise, p: Pos) {
+  domestic(effect: Noise, p: Pos, force?: number) {
     if (!this.ctx || !this.active) return
     if (effect === 'bell') {
       this.ring(p, 0.94, 0, 1234)
@@ -675,13 +684,17 @@ export class Soundscape {
       this.ring(p, 1.14, 0, 338)
       return
     }
-    const track = this.spatial(p, 1, 1.43)
+    const impact = force === undefined ? 1 : 1.14 + 0.36 * unit(force)
+    const track = this.spatial(p, impact, 1.43)
     if (this.workshopEffect(effect, track)) return
     const bus = track.filter
     if (
       [
         'wetStep',
         'step',
+        'broomFall',
+        'canKick',
+        'tube',
         'timber',
         'rattle',
         'rustle',
@@ -709,6 +722,44 @@ export class Soundscape {
       for (let j = 0; j < 4; j++) {
         this.ping(214 + j * 219, 269 + j * 257, 0.51, 0.016 / (j + 1), 0, bus, 'triangle')
         this.ping(263 + j * 253, 187 + j * 186, 0.418, 0.009 / (j + 1), 0.367, bus, 'triangle')
+      }
+    } else if (effect === 'tube') {
+      for (const t of [0, 0.116]) {
+        this.ping(3350, 848, 0.055, 0.145, t, bus, 'noise', 1.4)
+        this.ping(201, 99, 0.18, 0.047, t, bus, 'triangle')
+      }
+    } else if (effect === 'broomFall') {
+      track.panner.refDistance = 2.6
+      const k = gap(0.93, 1.07)
+      for (const [t, v] of [
+        [0, 1],
+        [0.134, 0.37],
+        [0.219, 0.14],
+      ]) {
+        this.ping(2680 * k, 430, 0.103, 0.69 * v, t, bus, 'noise', 0.82)
+        this.ping(187, 71, 0.18, 0.38 * v, t, bus, 'triangle')
+        this.ping(514 * k, 489 * k, 0.218, 0.143 * v, t + 0.003, bus)
+      }
+      this.ping(1740, 329, 0.36, 0.17, 0.043, bus, 'noise', 0.72)
+    } else if (effect === 'canKick') {
+      const k = gap(0.94, 1.08)
+      const pan = track.panner.positionZ,
+        now = this.ctx.currentTime
+      pan.setValueAtTime(p[2], now)
+      for (const t of [0.08, 0.23, 0.49, 0.86]) {
+        pan.linearRampToValueAtTime(p[2] - 0.542 * (force ?? 1) * (1 - Math.exp(-t * 3.25)), now + t)
+      }
+      this.ping(4340, 785, 0.086, 0.62, 0, bus, 'noise', 1.03)
+      for (const [t, v] of [
+        [0, 1],
+        [0.074, 0.62],
+        [0.18, 0.39],
+        [0.347, 0.25],
+        [0.58, 0.14],
+        [0.84, 0.067],
+      ]) {
+        this.ping(3180, 1290, 0.097, 0.32 * v, t, bus, 'noise', 1.74)
+        for (const hz of [691, 1636, 2763]) this.ping(hz * k, hz * k * 0.993, 0.289, 0.073 * v, t, bus)
       }
     } else if (effect === 'timber') {
       // The sole lands first. A board bends under the weight, then its wet
@@ -981,6 +1032,7 @@ export class Soundscape {
     tv = false,
     blade = 1,
     burner = 1,
+    steady = false,
   ) {
     if (!this.ctx || !this.active) return
     const c = this.ctx,
@@ -996,6 +1048,10 @@ export class Soundscape {
       this.cloth.gain.gain.setTargetAtTime(0, now, 0.064)
       this.passerAt = -Infinity
     }
+    if (this.inShop && this.shopFan) {
+      const gain = z < -12 ? 0.128 + 0.027 * Math.cos(time * 21) : 0
+      this.shopFan.gain.gain.setTargetAtTime(gain, now, 0.12)
+    }
     if (this.sealed === 1) return
     // Sound leaking through the doorway and the kitchen partition.
     const throughDoor = 1 / (1 + 2.1 * (z + 41.97) ** 2)
@@ -1006,7 +1062,7 @@ export class Soundscape {
     const warm = flat ? Math.min(1, Math.max(0, (x - 0.68) * 0.7)) : 0
     this.diningTV.gain.gain.setTargetAtTime(tv ? 0.032 * warm : 0, now, 0.06)
     this.ceilingFan.gain.gain.setTargetAtTime(
-      warm * blade * (0.107 + 0.023 * Math.cos(time * 6.7)),
+      warm * blade * (0.151 + 0.038 * Math.cos(time * 11.52)),
       now,
       0.15,
     )
@@ -1016,7 +1072,7 @@ export class Soundscape {
       0.17,
     )
     this.upperFan.gain.gain.setTargetAtTime(
-      this.motorOn ? (0.144 + 0.031 * Math.cos(7.2 * time)) * (1 - this.veil) : 0,
+      this.motorOn ? (0.177 + 0.043 * Math.cos(7.2 * time)) * (1 - this.veil) : 0,
       now,
       0.39,
     )
@@ -1075,8 +1131,11 @@ export class Soundscape {
         this.ping(gap(1000, 2400), 840, 0.118, 0.099, gap(0.052, 0.83), bus, 'noise', 2)
       this.clatter = time + gap(4.587, 10.47)
     }
-    if (time % 8.697 < 0.3 && time > this.lastFlicker) {
-      this.ping(3564, 234, 0.278, 0.821, 0.023, this.sources[5].filter, 'noise', 0.2)
+    if (!steady && time % 8.697 < 0.12 && time > this.lastFlicker && Math.abs(z + 9.62) < 6) {
+      for (const delay of [0, 0.147, 0.359]) {
+        this.ping(3564, 234, 0.082, 0.24, delay, this.sources[5].filter, 'noise', 0.67)
+        this.ping(208, 98, 0.114, 0.058, delay, this.sources[5].filter, 'triangle')
+      }
       this.lastFlicker = time + 0.823
     }
     if (this.taps && time > this.replyAt) {

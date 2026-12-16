@@ -1,8 +1,10 @@
 # 九龍寨城　KOWLOON
 
-**04B《邊個呀？》**　晚飯之後，永安理髮還亮著燈。聽到有人叫你，唔好應。建議戴耳機遊玩。
+**04B.1《邊個呀？》**　街坊靜咗。風扇仲轉緊。啱啱跌落地嗰聲，係咪喺你後面？
 
-After supper, the barber’s lights are still on. If someone calls you, don’t answer. Headphones recommended.
+The neighbours have gone quiet. The fan is still turning. Did something just hit the floor behind you?
+
+[**龍津路 · Listen on Lung Chun Road**](https://nailai-ai-dll.github.io/kowloon/?start=stairs)　·　建議戴耳機遊玩。Headphones recommended.
 
 [**從晚飯後開始 · Start 04B**](https://nailai-ai-dll.github.io/kowloon/?start=04b)
 

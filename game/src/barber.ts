@@ -383,6 +383,12 @@ export class Barber {
       },
       point,
     )
+    const phase = (time + 3.7) % 17.63
+    const falter = !prefs.steady && z < -4 && z > -12 && !['point', 'gone'].includes(s)
+    const dim = falter && (phase < 0.07 || (phase > 0.116 && phase < 0.22))
+    a.washLight.intensity = dim ? 0.46 : 2.45
+    a.coldTube.color.setHex(0xc2fff7).multiplyScalar(dim ? 0.09 : 4)
+    if (falter && phase < dt) b.domestic('tube', [0, 2.55, -9])
     a.fan.rotation.z = time * 7
     a.pole.rotation.y = time * 1.76
     a.mirrors[0].visible = z > -12

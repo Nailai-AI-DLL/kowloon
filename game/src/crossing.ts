@@ -209,7 +209,7 @@ export class Passage {
         if (first === 'tilesCall' || first === 'fishCall' || first === 'lineCall')
           this.noise(first === 'tilesCall' ? 'tiles' : first === 'fishCall' ? 'hiss' : 'bell', p, t + 0.08)
         this.say(id, p, false)
-        this.nextWindow = t + takes[id].duration + (this.reply ? 1.59 + this.random() * 2.4 : 0.32)
+        this.nextWindow = t + takes[id].duration + (this.reply ? 8 + this.random() * 7 : 0.32)
         if (this.reply) this.call++
         this.reply = !this.reply
       }

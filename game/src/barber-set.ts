@@ -118,12 +118,21 @@ export function barberSet(library: Map<string, T.Texture>, small: boolean) {
       )
     }
   }
+  const coldTube = glow(0xc2fff7, 4)
+  let washLight!: T.PointLight
   for (const z of [0, -5, -9, -13.6, -17.9]) {
     const warm = z < -12
     box(shell, steel, 0, 2.61, z, 1.38, 0.09, 0.21)
     for (const a of [-0.055, 0.055])
-      rod(shell, glow(warm ? 0xffdc95 : 0xc2fff7, 4), [-0.61, 2.55, z + a], [0.61, 2.55, z + a], 0.024)
-    lamp(0, 2.34, z, warm ? 0xffcc8e : 0xaffff6, warm ? 3.8 : 2.45)
+      rod(
+        shell,
+        z === -9 ? coldTube : glow(warm ? 0xffdc95 : 0xc2fff7, 4),
+        [-0.61, 2.55, z + a],
+        [0.61, 2.55, z + a],
+        0.024,
+      )
+    const light = lamp(0, 2.34, z, warm ? 0xffcc8e : 0xaffff6, warm ? 3.8 : 2.45)
+    if (z === -9) washLight = light
   }
   for (const z of [1, -2, -4]) {
     for (const s of [-1, 1]) box(shell, jade, s * 1.4, 1.3, z, 1.35, 2.6, 0.21)
@@ -627,6 +636,8 @@ export function barberSet(library: Map<string, T.Texture>, small: boolean) {
     hair,
     book,
     shears,
+    washLight,
+    coldTube,
     reflect(on: boolean) {
       showSelf = on
     },

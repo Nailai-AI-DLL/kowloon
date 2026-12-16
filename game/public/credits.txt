@@ -1,5 +1,5 @@
 九龍寨城 ｜ KOWLOON — 邊個呀？
-Prototype 04B · 邊個呀？
+Prototype 04B.1 · 邊個呀？
 
 An original first-person horror vignette inspired by Kowloon Walled City.
 Set on a fictional rainy night in Hong Kong, 14 March 1989.
