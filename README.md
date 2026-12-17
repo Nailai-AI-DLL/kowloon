@@ -1,5 +1,21 @@
 # 九龍寨城　KOWLOON
 
+**[Play KOWLOON](https://nailai-ai-dll.github.io/kowloon/) · [Choose a scene](https://nailai-ai-dll.github.io/kowloon/?start=mail) · [Build from source](./game/README.md) · [Releases](https://github.com/Nailai-AI-DLL/kowloon/releases)**
+
+KOWLOON is a first-person browser horror game set in a fictional apartment block in Kowloon Walled City, Hong Kong, in 1989. Six mailboxes line the landing. Who answers the door at Flat 207?
+
+The game pairs **Three.js and WebGL 2** with spatial sound in **Web Audio**. Listen through a shutter, follow footsteps on the stairs, or use the mailbox wall to enter one of 15 scenes. Desktop and touch controls are supported. The interface and subtitles are available in English, Traditional Chinese, Simplified Chinese, Japanese and Korean. Voices stay in Cantonese and signs stay in Traditional Chinese.
+
+## Explore the project
+
+| I want to… | Start here |
+| --- | --- |
+| Understand how a scene works | Follow the [mailboxes](./game/src/mail.ts) into the [chapter logic](./game/src/night.ts), or inspect the [renderer](./game/src/renderer.ts) and [acoustics](./game/src/acoustics.ts). |
+| Build a different story | Try the [Flat 207 story kit](./STORY-KIT.md). The original code uses MIT and story text uses CC BY 4.0. [Separate media and third-party materials have different terms](./LICENSE.md). |
+| Help improve the game | Read the [contribution guide](./CONTRIBUTING.md), check the [roadmap](./ROADMAP.md), or [report an issue](https://github.com/Nailai-AI-DLL/kowloon/issues/new/choose). |
+
+**Development** · I use OpenAI Codex to develop and test the game, then review scenes through playtesting and feedback from Hong Kong players. The [credits](./credits.txt) document the use of OpenAI image generation and Fish Audio.
+
 **04C.1《唔好開門》 · 龍津樓信箱**
 
 [**打開信箱牆 · Chapter select**](https://nailai-ai-dll.github.io/kowloon/?start=mail)
