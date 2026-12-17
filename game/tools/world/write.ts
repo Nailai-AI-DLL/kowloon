@@ -1,11 +1,14 @@
+import { traceLetters } from './raised'
 import { writeFileSync, readFileSync, mkdirSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { gzipSync } from 'node:zlib'
 import sharp from 'sharp'
 import { batches, charts, lights, solids } from './geometry'
 import type { Layout } from '../../src/level'
+import { slices } from './slices'
 import { build } from './alley'
 
+await traceLetters()
 build()
 mkdirSync('public/scene', { recursive: true })
 const target = 'public/scene/'
@@ -96,7 +99,10 @@ for (const { tex, zone, motion, verts, inds } of all) {
     color.set([m.color >> 16, m.color >> 8, m.color, Math.round((m.glow ?? 0) * 16)], i * 4)
   }
   chunks.push(...[pos, uv, lm, normal, light, color, spill].map(a => Buffer.from(a.buffer)))
-  chunks.push(Buffer.alloc(count % 4), Buffer.from(new Uint32Array(inds).buffer))
+  const ids = new Uint32Array(inds)
+  if (zone < 6 && !motion && ids.length >= 3000)
+    info.batches[info.batches.length - 1].slices = slices(pos, ids)
+  chunks.push(Buffer.alloc(count % 4), Buffer.from(ids.buffer))
 }
 const raw = Buffer.concat(chunks)
 const buf = gzipSync(raw, { level: 7 })

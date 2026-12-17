@@ -5,7 +5,7 @@ import sharp from 'sharp'
 import fs from 'node:fs/promises'
 const browser = await chromium.launch({ channel: 'chrome', headless: true })
 const page = await browser.newPage()
-const { sheet, uv, wingSheet, wingUV, residence, flatsUV } = await page.evaluate(() => {
+const { blessings, sheet, uv, wingSheet, wingUV, residence, flatsUV } = await page.evaluate(() => {
   const can = document.createElement('canvas'),
     W = (can.width = 2048),
     H = (can.height = 2048),
@@ -23,6 +23,9 @@ const { sheet, uv, wingSheet, wingUV, residence, flatsUV } = await page.evaluate
   const kai = '"BiauKai", "Kaiti TC", "STKaiti",serif',
     ming = '"Songti TC","LiSong Pro",serif',
     hei = '"Heiti TC","PingFang TC",sans-serif'
+  const brush = '"Weibei TC", "BiauKaiHK",serif',
+    hkKai = '"BiauKaiHK","BiauKaiTC",serif',
+    block = '"LiHei Pro","PingFang HK",sans-serif'
   function text(words, x, y, w, h, col = black, font = kai, weight = 700, stroke = 0) {
     c.fillStyle = c.strokeStyle = col
     c.font = weight + ' 150px ' + font
@@ -33,11 +36,18 @@ const { sheet, uv, wingSheet, wingUV, residence, flatsUV } = await page.evaluate
       th = metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent
     c.save()
     c.translate(x, y)
-    c.scale(w / tw, h / th)
+    if (
+      /^[一-鿿 ]+$/.test(words) &&
+      (font === brush || font === hkKai || font === block || font.includes('BiauKaiHK'))
+    ) {
+      const size = Math.min(w / tw, h / th)
+      c.scale(size, size)
+    } else c.scale(w / tw, h / th)
     const cx = (metrics.actualBoundingBoxLeft - metrics.actualBoundingBoxRight) / 2,
       cy = (metrics.actualBoundingBoxAscent - metrics.actualBoundingBoxDescent) / 2
     c.fillText(words, cx, cy)
     if (stroke) {
+      c.lineJoin = font === brush ? 'bevel' : 'miter'
       c.lineWidth = stroke
       c.strokeText(words, cx, cy)
     }
@@ -106,7 +116,17 @@ const { sheet, uv, wingSheet, wingUV, residence, flatsUV } = await page.evaluate
         c.restore()
       }
       for (let [i, k] of [...chars].entries()) {
-        text(k, w * 0.5, y + dy * (i + 0.5), w * 0.78, dy * 0.82, fg, kai, 800, 4)
+        text(
+          k,
+          w * 0.5,
+          y + dy * (i + 0.5),
+          w * 0.78,
+          dy * 0.82,
+          fg,
+          { tooth: brush, store: brush, lodge: '"BiauKaiHK",serif', plumber: block, clinic: ming }[name],
+          700,
+          2,
+        )
       }
       if (sub) text(sub, w * 0.5, h - 51, w * 0.76, 36, fg, 'Georgia', 700)
     })
@@ -120,7 +140,36 @@ const { sheet, uv, wingSheet, wingUV, residence, flatsUV } = await page.evaluate
     tile(n, x, y, w, h, bg, () => {
       frame(10, 10, w - 20, h - 20, fg, 3)
       frame(16, 16, w - 32, h - 32, fg, 1)
-      text(title, w / 2, h * (sub ? 0.395 : 0.5), w * 0.88, h * (sub ? 0.48 : 0.65), fg, kai, 800, 3)
+      // Set shop names on evenly spaced centres like individual cut-out letters.
+      if (n === 'grocer' || n === 'dentist') {
+        const chars = [...title.replaceAll(' ', '')]
+        const pitch = (w * (n === 'grocer' ? 0.84 : 0.89)) / chars.length
+        chars.forEach((ch, i) =>
+          text(
+            ch,
+            w / 2 + (i - (chars.length - 1) / 2) * pitch,
+            h * 0.39,
+            pitch * 0.96,
+            h * 0.53,
+            fg,
+            brush,
+            700,
+            n === 'grocer' ? 5 : 3,
+          ),
+        )
+      } else {
+        text(
+          title,
+          w / 2,
+          h * (sub ? 0.395 : 0.5),
+          w * 0.88,
+          h * (sub ? 0.48 : 0.65),
+          fg,
+          { street: block, lane: block, hours: block, forbid: block }[n] ?? kai,
+          700,
+          2,
+        )
+      }
       if (sub) text(sub, w / 2, h * 0.806, w * 0.82, h * 0.122, fg, ming, 700)
     })
   }
@@ -361,7 +410,7 @@ const { sheet, uv, wingSheet, wingUV, residence, flatsUV } = await page.evaluate
       frame(17, 17, 2014, 314, red, 2)
       pig(189, 171, 127, red, ivory)
       for (const [i, v] of Array.from('榮記鮮肉').entries())
-        text(v, 514 + i * 350, 148, 270, 208, '#a4150a', kai, 900, 6)
+        text(v, 514 + i * 350, 148, 286, 212, '#941508', brush, 700, 6)
       text('W I N G    K E E       •       P O R K    S T A L L', 1044, 289, 1196, 39, red, 'Georgia', 800)
       rect(1818, 43, 173, 254, red)
       text('正', 1905, 109, 104, 88, ivory, kai, 700, 3)
@@ -412,7 +461,7 @@ const { sheet, uv, wingSheet, wingUV, residence, flatsUV } = await page.evaluate
   })
   tile('tag', 1064, 348, 420, 590, '#e6c265', () => {
     frame(13, 14, 394, 563, '#832013', 5)
-    text('今日肉價', 209, 90, 345, 84, red, kai, 700, 3)
+    text('今日肉價', 209, 90, 345, 84, red, brush, 700, 3)
     rect(21, 144, 373, 6, red)
     for (const [i, kind] of ['排 骨', '豬 腩', '瘦 肉', '梅 頭', '豬 手'].entries()) {
       const y = 203 + i * 76
@@ -446,12 +495,12 @@ const { sheet, uv, wingSheet, wingUV, residence, flatsUV } = await page.evaluate
     frame(10, 10, 285, 1068, paper, 5)
     pig(152, 146, 113, paper, red)
     for (let [i, v] of Array.from('榮記肉檔').entries())
-      text(v, 152, 361 + i * 196, 197, 169, paper, kai, 900, 4)
+      text(v, 152, 361 + i * 196, 211, 171, paper, brush, 700, 5)
   })
   for (const [i, v] of ['腩肉', '排骨', '梅頭', '瘦肉'].entries()) {
     tile('price' + i, 305 + 194 * i, 958, 194, 387, '#ffe5b9', () => {
       frame(7, 7, 180, 373, red, 4)
-      text(v, 99, 101, 154, 86, black, kai, 700, 3)
+      text(v, 99, 101, 158, 92, black, hkKai, 600, 4)
       text(['12', '18', '14', '16'][i], 96, 230, 152, 118, red, kai, 900, 5)
       text('元 斤', 97, 335, 123, 38, black, kai)
     })
@@ -471,7 +520,7 @@ const { sheet, uv, wingSheet, wingUV, residence, flatsUV } = await page.evaluate
     text('閒 人 免 進', 390, 202, 394, 51, paper, ming)
   })
   tile('bench', 305, 1604, 1259, 257, '#af1a13', () => {
-    text('新 鮮 上 肉', 629, 122, 1020, 167, paper, kai, 700, 6)
+    text('新 鮮 上 肉', 629, 122, 1020, 167, paper, brush, 700, 5)
   })
   tile('tilePig', 1565, 1428, 480, 480, ivory, () => pig(240, 240, 224, red, ivory))
   const previous = { ...first, wingSheet: can.toDataURL(), wingUV: uv }
@@ -560,36 +609,110 @@ const { sheet, uv, wingSheet, wingUV, residence, flatsUV } = await page.evaluate
     r[1] *= 1024 / 1072
     r[3] *= 1024 / 1072
   }
-  return { ...previous, residence: strip.toDataURL(), flatsUV: uv }
+  // Eight red-paper strips and four square labels. Bake ink and paper together.
+  can.width = 1024
+  can.height = 512
+  rect(0, 0, 1024, 512, '#771710')
+  seed = 1926
+  const rows = [
+    '天增歲月人增壽',
+    '春滿乾坤福滿門',
+    '一帆風順年年好',
+    '萬事如意步步高',
+    '家和人順添百福',
+    '竹報平安納千祥',
+    '出入平安',
+    '學業進步',
+  ]
+  for (const [n, chars] of rows.entries()) {
+    const pair = Math.floor(n / 2),
+      col = ['#23170d', '#ffd27b', '#241307', '#ffdd93'][pair]
+    tile(
+      'strip',
+      n * 112,
+      0,
+      112,
+      512,
+      ['#d52813', '#a51409', '#ea371b', '#b5170b'][pair],
+      () => {
+        if (pair !== 2) frame(10, 9, 92, 494, '#f4b25e99', 1.8)
+        for (const [j, k] of [...chars].entries()) {
+          c.save()
+          c.translate(56 + rng() * 2 - 1, 21 + ((j + 0.5) * 470) / chars.length)
+          c.rotate((rng() - 0.5) * 0.025)
+          const size = chars.length === 4 ? 82 : 62
+          text(k, 0, 0, size, size, col, [hkKai, brush, hkKai, brush][pair], 700, pair === 2 ? 5 : 3)
+          c.restore()
+        }
+        rect(79, 482, 12, 13, '#731408')
+        frame(80, 483, 10, 11, '#ffcc89', 1)
+      },
+      1.15,
+    )
+  }
+  for (const [i, word] of ['福', '春', '吉', ''].entries()) {
+    tile('detail', 896, 128 * i, 128, 128, i === 3 ? '#f2d6a3' : '#c7190b', () => {
+      frame(10, 10, 108, 108, i === 3 ? '#a0442e' : '#efad55', 2)
+      if (word) {
+        c.save()
+        c.translate(64, 64)
+        c.rotate(Math.PI / 4)
+        text(word, 0, 0, 76, 76, i === 1 ? '#21100a' : '#ffce70', i === 2 ? hkKai : brush, 600, 2)
+        c.restore()
+      } else {
+        text('榮記鮮肉', 64, 28, 94, 24, '#852918', brush)
+        for (let j = 0; j < 4; j++) {
+          rect(16, 42 + 18 * j, 96, 1, '#ad6947')
+          text(
+            ['梅頭', '腩肉', '排骨', '合計'][j] + '   ' + [14, 12, 18, 44][j],
+            60,
+            52 + j * 18,
+            75,
+            14,
+            '#303035',
+            hkKai,
+          )
+        }
+      }
+    })
+  }
+  return { ...previous, blessings: can.toDataURL(), residence: strip.toDataURL(), flatsUV: uv }
 })
 await browser.close()
-await sharp(Buffer.from(residence.split(',')[1], 'base64'))
-  .webp({ quality: 94 })
-  .toFile('public/photographs/residence.webp')
-await fs.writeFile(
-  'tools/world/flat-labels.ts',
-  '// Generated by tools/lettering.mjs\nexport const flatNames = ' +
-    JSON.stringify(flatsUV, null, 2) +
-    ' as const\n',
-)
+await sharp(Buffer.from(blessings.split(',')[1], 'base64'))
+  .webp({ quality: 96 })
+  .toFile('public/photographs/blessings.webp')
+if (!process.argv.includes('--street')) {
+  await sharp(Buffer.from(residence.split(',')[1], 'base64'))
+    .webp({ quality: 94 })
+    .toFile('public/photographs/residence.webp')
+  await fs.writeFile(
+    'tools/world/flat-labels.ts',
+    '// Generated by tools/lettering.mjs\nexport const flatNames = ' +
+      JSON.stringify(flatsUV, null, 2) +
+      ' as const\n',
+  )
+}
 if (process.argv.includes('--flats')) process.exit(0)
 await sharp(Buffer.from(wingSheet.split(',')[1], 'base64'))
   .webp({ quality: 92 })
   .toFile('public/photographs/wing.webp')
-await fs.writeFile(
-  'tools/world/market-labels.ts',
-  '// Generated by tools/lettering.mjs\nexport const wingNames = ' +
-    JSON.stringify(wingUV, null, 2) +
-    ' as const\n',
-)
+if (!process.argv.includes('--street'))
+  await fs.writeFile(
+    'tools/world/market-labels.ts',
+    '// Generated by tools/lettering.mjs\nexport const wingNames = ' +
+      JSON.stringify(wingUV, null, 2) +
+      ' as const\n',
+  )
 if (!process.argv.includes('--market')) {
   await sharp(Buffer.from(sheet.split(',')[1], 'base64'))
     .webp({ quality: 94 })
     .toFile('public/photographs/signs.webp')
-  await fs.writeFile(
-    'tools/world/labels.ts',
-    '// Generated by tools/lettering.mjs\nexport const names = ' +
-      JSON.stringify(uv, null, 2) +
-      ' as const\n',
-  )
+  if (!process.argv.includes('--street'))
+    await fs.writeFile(
+      'tools/world/labels.ts',
+      '// Generated by tools/lettering.mjs\nexport const names = ' +
+        JSON.stringify(uv, null, 2) +
+        ' as const\n',
+    )
 }

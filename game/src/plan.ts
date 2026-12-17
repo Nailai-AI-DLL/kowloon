@@ -13,6 +13,7 @@ export const wing = {
   littleLamp: [1.247, 2.699, -15.436],
   exit: [0, 1.47, -20.3],
 } satisfies Record<string, XYZ>
+export const cutLengths = [0.406, 0.536, 0.378, 0.557] as const
 export const rack = [-0.58, -0.237, 0.11, 0.459]
 export const railZ = -15.964
 export const railY = 2.044

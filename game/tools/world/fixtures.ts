@@ -1,3 +1,4 @@
+import { raised } from './raised'
 import {
   at,
   box,
@@ -57,6 +58,7 @@ export function cabinet(name: Label, p: XYZ, w: number, h: number, glow: number,
   at(p, 0, () => {
     box(iron, [0, 0, 0], w + 0.033, h + 0.033, depth)
     sign(name, [0, 0, depth / 2 + 0.002], w, h, glow)
+    if (name === 'grocer' || name === 'dentist') raised(name, w, h, depth / 2 + 0.002)
     for (const s of sides)
       for (const f of sides)
         rod(

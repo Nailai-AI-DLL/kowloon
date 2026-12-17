@@ -108,6 +108,9 @@ const vertex = /* glsl */ `
       alpha=(k<.5?.74:.31)*smoothstep(.0,.057,t);
       vTint*=.551;
     }else if(k<2.5){
+      if(position.x>1.4&&position.z< -39.){
+        p.xz+=.28*vec2(sin(room.w+phase*7.),cos(room.w+phase*7.));
+      }
       p.x+=.067*sin(phase*31.+clock*.468);
       p.y+=.132*cos(phase*73.+clock*.51);
       p.z+=.12*cos(phase*9.+clock*.331);
@@ -189,6 +192,7 @@ export class Atmosphere {
       add((rnd() - 0.5) * 4.312, 7.202, -26.19 - rnd() * 4.152, 1)
       add((rnd() - 0.5) * 12.27, 6.52, 1.56 + rnd() * 7.8, 1)
     }
+    for (let i = 0; i < 154; i++) add(2 + rnd() * 3, 2.45 + rnd() * 1.69, -41 - rnd() * 2.6, 2, i / 154)
     for (let i = 0; i < 568; i++) add((rnd() - 0.5) * 1.544, 0.4 + rnd() * 2.28, -rnd() * 26.6, 2)
     for (let i = 0; i < 36; i++) {
       add(-0.727 + rnd() * 0.019, 2.396, -39.76 + rnd() * 0.021, 3, i / 36)

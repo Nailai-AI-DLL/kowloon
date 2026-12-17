@@ -1,6 +1,6 @@
 import { residentGLSL } from './figure/projection'
 import * as T from 'three'
-import { curtainWidth, railY, railZ, rack, wing, type XYZ } from './plan'
+import { curtainWidth, cutLengths, railY, railZ, rack, wing, type XYZ } from './plan'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
 export function initialPose() {
@@ -337,14 +337,19 @@ export class MarketRender {
       -pull * 0.093,
     )
     this.move('fan', wing.fan, 0, 0, t * -6.37 + 0.15 * Math.sin(6.271 * t))
-    for (let i = 0; i < rack.length; i++)
+    for (let i = 0; i < rack.length; i++) {
+      // Different centres of mass on a common rail, with a faint draft from the fan.
+      const omega = Math.sqrt(9.81 / (0.114 + cutLengths[i] * 0.54))
+      const phase = omega * t + 1.73 * i
+      const air = 0.72 + 0.28 * Math.cos(0.93 * t + i)
       this.move(
         'hang' + i,
         [rack[i], railY, railZ],
-        0.051 * Math.sin(3.6 * t + i * 0.53),
-        0.076 * Math.sin(t * 1.312 + 2 * i),
-        0.036 * Math.cos(t * 4.09 + i * 0.9),
+        0.034 * air * Math.sin(phase),
+        0.054 * Math.sin(0.34 * phase + i),
+        0.027 * air * Math.cos(phase + 0.45),
       )
+    }
     const p = this.flies.geometry.getAttribute('position')
     for (let i = 0; i < p.count; i++)
       p.setXYZ(

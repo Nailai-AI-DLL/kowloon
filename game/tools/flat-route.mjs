@@ -84,14 +84,13 @@ try {
   assert.equal((await read()).action, 'lastDoor')
   await snap('knock')
   await use()
-  await p.evaluate(() => {
-    walk.yaw = Math.PI
-    walk.pitch = -0.072
-  })
-  // Sample the tube and the stairwell separately. A room-wide average can
-  // miss bright pinholes. Keep the reticle and UI out of both regions.
+  // The scripted camera takes control after the knock. Wait until the cut
+  // to the corridor, before the first breaker trips. Measure the illuminated
+  // ceiling below the matte and the opening at the end of the corridor.
+  await p.waitForFunction(() => turn.active && Math.abs(walk.yaw) > 3.1 && view.landing.pose.arrival >= -0.58)
+  assert.ok(await p.evaluate(() => view.landing.pose.arrival < 0))
   const levels = [],
-    tube = [],
+    ceiling = [],
     stairs = []
   const exposure = async name => {
     await snap(name)
@@ -106,8 +105,8 @@ try {
       return Math.round((total * 10) / (3 * w * h)) / 10
     }
     levels.push(measure(mobile ? [90, 5, 664, 281] : [150, 5, 980, 577]))
-    tube.push(measure(mobile ? [390, 51, 72, 4] : [558, 105, 184, 8]))
-    stairs.push(measure(mobile ? [416, 199, 12, 4] : [628, 407, 24, 9]))
+    ceiling.push(measure(mobile ? [379, 70, 85, 20] : [562, 169, 142, 32]))
+    stairs.push(measure(mobile ? [416, 174, 12, 18] : [628, 363, 24, 35]))
   }
   await exposure('lit')
   for (const [time, name] of [
@@ -130,14 +129,15 @@ try {
   else await p.click('#go')
   await p.waitForFunction(() => view.landing.pose.restore === 1)
   await exposure('relit')
-  console.log('Exposure', { levels, tube, stairs })
-  for (const [lit, half, near, dark, restored] of [tube, stairs]) {
+  console.log('Exposure', { levels, ceiling, stairs })
+  for (const [lit, half, near, dark, restored] of [ceiling, stairs]) {
     assert.ok(lit > 100 && restored > 100, 'Both locations should light up before and after the approach')
-    assert.ok(near < 16 && dark < 16, 'No residual tube or daylight during the whisper')
+    assert.ok(near < 16 && dark < 16, 'No residual ceiling or daylight during the whisper')
   }
-  assert.ok(stairs[1] < 20 && tube[1] > 100, 'The stairwell should darken before the near tube')
+  assert.ok(stairs[1] < 20 && ceiling[1] > 100, 'The stairwell should darken before the near ceiling')
   assert.ok(levels[0] > levels[2] && levels[2] > levels[3] && levels[4] > levels[2])
   await p.waitForFunction(() => walk.homeOpen)
+  await p.waitForFunction(() => !turn.active)
   await go('s', -42.02)
   await p.evaluate(() => {
     walk.yaw = -Math.PI / 2

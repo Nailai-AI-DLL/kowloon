@@ -60,3 +60,4 @@ THE SOFTWARE.
 
 04B • Cantonese performances generated with Fish Audio Voice Design (barber, child, grandmother, radio).
 04C • 19 Cantonese clips edited from Fish Audio Voice Design samples for the clinic, residents and family.
+01-R7: Original AI-generated domestic interior atlas. Street lettering rendered as baked artwork.

@@ -5,6 +5,8 @@ import sharp from 'sharp'
 import { fileURLToPath } from 'node:url'
 const scriptTime = (await stat(fileURLToPath(import.meta.url))).mtimeMs
 const budget = {
+  rooms: 1024,
+  blessings: 768,
   workshop: 1024,
   entry: 1024,
   ming: 1408,

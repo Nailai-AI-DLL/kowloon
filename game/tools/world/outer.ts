@@ -1,3 +1,4 @@
+import { tread } from './masonry'
 import {
   at,
   box,
@@ -194,8 +195,7 @@ export function court() {
   for (let i = 0; i < 12; i++) {
     const top = (i + 1) * 0.165,
       d = 20.101 + (i + 0.5) * 0.271
-    box(i % 2 ? concrete : mould, [0, top / 2, -d], 1.817, top, 0.271)
-    box(iron, [0, top - 0.009, -d + 0.12], 1.816, 0.023, 0.038)
+    tread(i, top, d)
   }
   box(concrete, [0, 1.001, -24.029], 1.85, 1.958, 1.352)
   box(paint, [0, 4.706, -24.817], 2.182, 1.114, 0.229)

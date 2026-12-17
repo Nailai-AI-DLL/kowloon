@@ -129,12 +129,23 @@ uniform vec2 uSize;
 uniform float uTime,uLamp,uFlicker,uTv,uChannel,uVisitor,uCut,uBumpScale;
 uniform mat4 uBeamMatrix;
 uniform vec3 uFlash;
+uniform vec4 uStep;
+uniform vec2 uEffects;
+uniform vec3 uProbe[2];
 uniform vec4 uSource[7],uContact[12];
 uniform vec3 uPower[7];
 varying vec3 vWorld,vN;
 varying vec4 vBaked,vTint;
 varying vec2 vAtlas,vMap;
 float sat(float x){return clamp(x,0.,1.);}
+// GGX distribution with Smith masking, compressed to match the baked light units.
+float lobe(float nh,float nv,float nl,float rough){
+  float a=max(.055,rough*rough), k=a*.5;
+  float d=1.+(a*a-1.)*nh*nh;
+  float vis=.25/max(.02,mix(nv,1.,k)*mix(nl,1.,k));
+  float g=a*a*vis*nl/(d*d);
+  return g/(3.8+.48*g);
+}
 float sq(float x){return x*x;}
 mat3 frame(vec3 n,vec3 p,vec2 uv){
   vec3 dx=dFdx(p),dy=dFdy(p);
@@ -188,10 +199,25 @@ void main(){
   float track=0.;
   #endif
   #ifndef FLAT
-    vec3 diff=texture2D(uMap,vMap).rgb;
+    vec2 sampleUV=vMap;
+    #ifdef PORK
+      // Select a wider piece of the fat cap instead of repeating all bands on every cut.
+      if(vMap.x>.51&&vMap.y>.496){
+        float slice=1.-step(1.19,p.y);
+        sampleUV.y=.749+(vMap.y-.749)*mix(.74,.52,slice)
+          +.018*sin(17.*vMap.x+3.*vMap.y)+.007*sin(46.*vMap.x+vMap.y);
+      }
+    #endif
+    vec3 diff=texture2D(uMap,sampleUV).rgb;
     albedo*=diff;
     #ifdef PORK
-     if(vMap.x<.51||vMap.y>.496) albedo*=vec3(.611,.794,.753);
+     // The lower right tile is the end-grain block. Keep it out of the fat response.
+     bool fresh=vMap.x<.51||vMap.y>.496;
+     float marbling=smoothstep(.115,.52,diff.g);
+     if(fresh){
+       albedo*=mix(vec3(.49,.68,.68),vec3(.44,.64,.6),marbling);
+       albedo=mix(albedo,vec3(.47,.31,.24),.14*marbling);
+     }
     #endif
     #ifdef SCAN
       vec3 bump=texture2D(uBump,vMap).rgb;
@@ -293,15 +319,26 @@ void main(){
   #if defined(TILES) || defined(PORK)
     vec2 stepUV=vec2(.0011,0.);
     float height=diff.g;
-    vec2 slope=vec2(height-texture2D(uMap,vMap+stepUV).g,height-texture2D(uMap,vMap+stepUV.yx).g);
+    vec2 slope=vec2(height-texture2D(uMap,sampleUV+stepUV).g,height-texture2D(uMap,sampleUV+stepUV.yx).g);
     #ifdef TILES
       float glaze=smoothstep(.074,.46,height);
+    if(p.z> -19. && p.z< -14. && p.y<1.1){
+      float rim=1.-smoothstep(.0,.17,abs(p.y-.762));
+      float dirt=texture2D(uGrime,p.xy*vec2(.75,1.3)).r;
+      albedo*=mix(vec3(1.),vec3(.52,.32,.19),sat((1.-glaze)*.41+rim*dirt));
+    }
       rough=mix(.794,.219,glaze);
       slope+=.019*sin(vMap.yx*vec2(99.,121.));
       n=normalize(frame(n,p,vMap)*normalize(vec3(slope*.884,1.)));
     #else
-      n=normalize(frame(n,p,vMap)*normalize(vec3(slope*1.68,1.)));
-      rough=.288+height*.229;
+      if(fresh){
+        // A smooth fat cap catches the pendant. Muscle fibres break up the highlight.
+        slope=clamp(slope,vec2(-.135),vec2(.135));
+        rough=mix(.418,.249,marbling)+.048*sin(vMap.y*1450.+diff.r*7.);
+      }else{
+        rough=.63+.16*height;
+      }
+      n=normalize(frame(n,p,vMap)*normalize(vec3(slope*(fresh?1.36:1.85),1.)));
     #endif
   #endif
   #ifdef WEATHER
@@ -312,6 +349,33 @@ void main(){
     float w=smoothstep(.04,.36,grime+streaks*.42-damp*.081);
     albedo*=mix(vec3(.274,.32,.288),vec3(1.076),w);
     rough=mix(rough,.295,(1.-w)*.65);
+    #ifdef MASONRY
+      if(p.z> -32.4 && p.z<1. && p.y<3.3){
+        // Narrow mineral trails below service joints. Break up the wet edge with the existing plaster sample.
+        float leak=min(abs(p.z+6.755),min(abs(p.z+4.838),abs(p.z+12.30)));
+        float vein=1.-smoothstep(.018,.172,leak+.12*(grime-.26));
+        float seep=vein*smoothstep(.075,.31,streaks)*(1.-smoothstep(1.18,1.78,p.y));
+        float algae=smoothstep(.19,.39,streaks+.39*grime)*(1.-smoothstep(.068,.32+.42*vein,p.y));
+        albedo*=mix(vec3(1.),vec3(.33,.46,.24),max(seep*.83,algae));
+        rough=mix(rough,.23,max(seep,algae)*.77);
+        if(p.z< -29.10&&abs(p.x)<.91&&p.y<2.01){
+          float across=abs(p.x-.074*sin(p.z*3.4));
+          float foot=(1.-smoothstep(.15,.67,across+grime*.22))*max(gn.y,0.);
+          float lip=fract((-p.z-29.101)/.271);
+          float worn=foot*(1.-smoothstep(.07,.92,lip));
+          rough=mix(rough,.28,worn*.8);
+          albedo*=.8+.36*worn+.23*grime;
+        }
+      }
+    #endif
+    if(p.z> -29. && p.z<2. && p.y<3.3){
+      // Tide marks collect below the ledge. Reuse the plaster sample.
+      float band=1.-smoothstep(.07,.4,p.y-.22*(streaks+.4*grime));
+      float runoff=smoothstep(.18,.6,streaks)*(1.-smoothstep(.23,2.13,p.y));
+      albedo*=mix(vec3(1.),vec3(.56,.67,.55),band);
+      albedo*=1.-.24*runoff;
+      rough=mix(rough,.22,.45*band);
+    }
   #endif
   #ifdef LOOSE
     if(!gl_FrontFacing)n=-n;
@@ -321,6 +385,11 @@ void main(){
     albedo*=clamp(.43+1.51*dust+.74*pits,.38,1.24);
     albedo=mix(albedo,vec3(.193,.131,.071),.27*smoothstep(.29,.57,pits));
     rough=.36+.4*dust;
+  #endif
+  #ifdef ROOM_WINDOW
+    // Keep the baked room exposure behind the real iron grille.
+    albedo*=vec3(.86,.91,.87);
+    rough=.38;
   #endif
   float spec=vBaked.w;
   vec3 irradiance=vBaked.rgb;
@@ -332,6 +401,9 @@ void main(){
   float swing=1.+.031*cos(3.63*uTime+p.x*1.77+p.z*.66);
   irradiance=12.*(irradiance*irradiance+uCircuit*swing*spill*spill);
   float emission=vTint.w;
+  #ifdef ROOM_WINDOW
+    irradiance*=.28;
+  #endif
   #ifdef PENDANT
     emission*=uCircuit;
     irradiance+=vec3(.054,.038,.04)*(1.-uCircuit);
@@ -413,10 +485,24 @@ void main(){
   
   vec3 outgoing=albedo*(irradiance+emission)*flicker;
   vec3 highlights=vec3(0.);
+  float detail=1.-smoothstep(2.,16.,distanceToView);
+  float variance=dot(dFdx(n),dFdx(n))+dot(dFdy(n),dFdy(n));
+  rough=clamp(sqrt(rough*rough+min(.115,variance*.18))+.047*(1.-detail),.175,.98);
+  n=normalize(mix(gn,n,.55+.45*detail));
+  #ifdef ALLOY
+    float oxide=smoothstep(.012,.15,albedo.r-albedo.b);
+    rough=mix(rough,.86,.76*oxide);
+    spec*=1.18-.79*oxide;
+  #endif
   float gloss=1.-rough;
   float ndv=sat(dot(n,eye));
   float fresnel=pow(1.-ndv,4.);
-  float shininess=8.+145.*gloss*gloss;
+  vec3 scatter=vec3(0.);
+  vec3 sight=-eye;
+  float segment=min(10.,distanceToView);
+  vec3 probe=mix(uProbe[0],uProbe[1],smoothstep(.35,2.68,p.y-(p.z< -32.?1.98:0.)));
+  outgoing+=albedo*probe*uEffects.y*clamp(irradiance*6.,.03,1.);
+
   vec3 r=reflect(-eye,n);
   if(emission<.9){
     float strength=0.,relief=0.;
@@ -424,6 +510,13 @@ void main(){
       vec3 delta=uSource[i].xyz-p;
       float d2=dot(delta,delta);
       float att=sat(1.-d2/uSource[i].w);
+      if(uEffects.x>.0 && i<4){
+        vec3 src=uSource[i].xyz-cameraPosition;
+        float t=clamp(dot(src,sight),0.,segment);
+        vec3 h=src-sight*t;
+        float fogWeight=1./(1.+dot(h,h)*3.8);
+        scatter+=uPower[i]*fogWeight*fogWeight*min(segment,1.)*.042;
+      }
       if(att<=.001)continue;
       vec3 l=delta*inversesqrt(max(.00001,d2));
       vec3 energy=uPower[i]*att*att/(d2+.296);
@@ -435,13 +528,16 @@ void main(){
       relief+=w*(ndl-dot(gn,l));
       strength+=w;
       float angle=max(.002,dot(n,normalize(eye+l)));
-      highlights+=energy*pow(angle,shininess)*sat(ndl*3.)*(.17+.92*gloss);
+      highlights+=energy*lobe(min(angle,1.),ndv,sat(ndl),rough)*sat(ndl*3.)*(.17+.92*gloss);
     }
     outgoing*=clamp(1.+relief/(.094+strength)*1.41,.314,1.675);
     #ifdef PORK
-      if(vMap.x<.51||vMap.y>.496){
+      if(fresh){
         outgoing+=albedo*vec3(.289,.038,.027)*(.29+gloss)*(fresnel+.061)*uCircuit;
-        outgoing+=albedo*vec3(.138,.041,.028)*sat(strength)*uCircuit;
+        outgoing+=albedo*vec3(.089,.062,.053)*sat(strength)*uCircuit;
+        vec3 bounce=vec3(dot(outgoing,vec3(.42,.42,.16)));
+        outgoing=mix(outgoing,bounce*vec3(1.17,.99,.86),.17*marbling);
+        highlights*=.72+.38*marbling;
       }
     #endif
     highlights*=min(1.,dot(irradiance,vec3(.78)));
@@ -486,7 +582,11 @@ void main(){
       shape=max(shape,1.-smoothstep(.083,.1,length(vec2(q.x,(q.y+.13)*.55))));
       sky*=1.-shape*uWater.w*.97;
       vec3 bed=mix(vec3(.013,.023,.019),vec3(.089,.017,.009),smoothstep(.09,.208,length(basin+R.xz*.05)));
-      float meniscus=exp(-abs(ring-.071)*550.);
+      float depth=min(.24,max(.0,.21-d)*3.);
+      vec2 floorUV=basin+refract(-V,N,.75).xz*depth;
+      float caustic=pow(.5+.5*sin(floorUV.x*82.+sin(floorUV.y*65.+uTime)+uTime),8.);
+      bed=bed*exp(-depth*vec3(3.,1.2,.8))+vec3(.018,.038,.034)*caustic*depth*4.;
+      float meniscus=exp(-abs(ring-mod(uTime,1.76)*.22)*550.);
       float shade=smoothstep(.045,.102,length(q-vec2(.024,.018)));
       float wetRim=exp(-abs(d-.197)*740.);
       float edgeShade=1.-.6*smoothstep(.166,.205,d);
@@ -566,13 +666,25 @@ void main(){
     vec3 l=d*inversesqrt(d2);
     float cosine=dot(n,l);
     float b=beam(p+gn*.006,cosine)*uLamp;
-    float spot=pow(sat(dot(n,normalize(eye+l))),shininess);
+    float spot=lobe(sat(dot(n,normalize(eye+l))),ndv,sat(cosine),rough);
+    outgoing+=uEffects.y*b*albedo*vec3(.46,.32,.19)/(1.+.42*d2);
+    vec4 cone=uBeamMatrix*vec4(cameraPosition+sight*min(2.,segment*.7),1.);
+    scatter+=vec3(.021,.019,.014)*uLamp*smoothstep(.0,1.6,segment)*(1.-smoothstep(.13,.94,length(cone.xy)/max(.001,cone.w)));
     outgoing+=b*vec3(1.,.846,.624)*(albedo*(.07+sat(cosine))+.24*spot*spec)*10./(.85+d2);
   }
   #ifdef WET
     vec2 screenUV=gl_FragCoord.xy/uSize;
     vec2 uv=vec2(screenUV.x,1.-screenUV.y)+texOffset*vec2(.41,1.12);
-    vec3 reflected=texture2D(uReflection,uv).rgb;
+    vec2 dist=p.xz-uStep.xy;
+    float stepAge=uTime-uStep.z;
+    float wave=length(dist)-stepAge*.81;
+    float stepRipple=exp(-90.*abs(wave))*max(0.,1.-stepAge*1.6)*water;
+    uv+=normalize(dist+.00001)*.014*stepRipple;
+    vec2 borderUV=min(uv,1.-uv);
+    float valid=smoothstep(.0,.041,min(borderUV.x,borderUV.y));
+    vec2 blur=vec2(.008,.019)*rough*rough;
+    vec3 reflected=(texture2D(uReflection,uv+blur).rgb+texture2D(uReflection,uv-blur).rgb+texture2D(uReflection,uv).rgb*2.)*.25;
+    outgoing+=stepRipple*.036*(1.-outage);
     float mixAmt=(.113+.887*pow(1.-ndv,3.4))*mix(.155,.933,water);
     #ifdef DECK
     mixAmt*=step(.78,gn.y)*step(1.84,p.y)*step(p.y,2.027)*(.32+.55*water)*(1.-track*.97)*(1.-.32*step(19.9,p.x));
@@ -581,6 +693,7 @@ void main(){
     mixAmt*=.54+.26*water;
     mixAmt*=1.-.885*track;
     #endif
+    mixAmt*=valid;
     outgoing=outgoing*(1.-.609*mixAmt)+reflected*mixAmt;
   #endif
   float fog=1.-exp(-distanceToView*(.0125+smoothstep(7.,28.,distanceToView)*.038));
@@ -603,6 +716,16 @@ void main(){
       outgoing*=1.-.69*sq(1.-smoothstep(.0,1.,dot(offset,offset)));
     }
   }
+  if(uEffects.x>0.){
+    if(cameraPosition.x>7.8 && cameraPosition.x<23. && cameraPosition.z< -36.){
+      vec3 mid=cameraPosition+sight*segment*.46;
+      float slot=sin(mid.x*2.4-mid.y*.54+.6*sin(mid.z*2.));
+      scatter+=vec3(.036,.054,.067)*smoothstep(.28,1.,slot)*segment*.12;
+    }
+    float roomLight=cameraPosition.x>1.3&&cameraPosition.x<7.87&&cameraPosition.z< -39.?mix(uRoom.x,uRoom.y,smoothstep(4.54,4.96,cameraPosition.x)):1.;
+    haze*=.87;
+    outgoing+=scatter*uEffects.x*flicker*(1.-outage)*roomLight;
+  }
   vec3 combined=mix(outgoing,haze,fog);
   #ifdef HORIZON
     combined=mix(combined,vec3(.408,.578,.674),smoothstep(8.,11.11,p.y)*(1.-outage));
@@ -617,7 +740,12 @@ export const fullscreenVertex = /* glsl */ `
 `
 export const finish = /* glsl */ `
   varying vec2 vUv;
-  uniform sampler2D uScreen;
+  uniform sampler2D uScreen,uDepthView;
+  uniform vec4 uCameraMode;
+  uniform vec2 uEffects;
+  float lum(vec3 v){return dot(v,vec3(.25,.65,.1));}
+  float depthAt(vec2 uv){return .035/max(.000103,1.-texture2D(uDepthView,uv).r*.999897);}
+  
   uniform vec4 uBridge;
   uniform float uTime,uExposure,uLens;
   uniform vec2 uSize;
@@ -638,7 +766,32 @@ export const finish = /* glsl */ `
       if(rim>=1.){gl_FragColor=vec4(.002,.002,.002,1.);return;}
       uv=.5+lens*(.292+.177*rim*rim);
     }
+    if(uCameraMode.x>.5&&uLens<.5)uv=.5+centered*(.9+.23*r2);
+    vec2 px=1./uSize;
     vec3 base=texture2D(uScreen,uv).rgb;
+    vec3 w=texture2D(uScreen,uv-vec2(px.x,0.)).rgb,e=texture2D(uScreen,uv+vec2(px.x,0.)).rgb;
+    vec3 n=texture2D(uScreen,uv+vec2(0.,px.y)).rgb,s=texture2D(uScreen,uv-vec2(0.,px.y)).rgb;
+    vec3 avg=(n+s+w+e)*.25;
+    if(uCameraMode.y>.5){
+      vec2 gradient=vec2(lum(n-s),lum(w-e));
+      float contrast=length(gradient);
+      vec2 dir=gradient/max(.001,contrast)*px*.63;
+      vec3 aa=.5*(texture2D(uScreen,uv+dir).rgb+texture2D(uScreen,uv-dir).rgb);
+      base=mix(base,aa,.82*smoothstep(.025,.145,contrast));
+    }
+    base+=clamp(base-avg,-.027,.027)*.19;
+    if(uEffects.y>.0&&uCameraMode.w>.5){
+      float z=depthAt(uv),ao=0.;
+      vec2 r=px*clamp(15./z,2.,12.);
+      for(int i=0;i<4;i++){
+        vec2 delta=i==0?vec2(r.x,0.):i==1?vec2(-r.x,0.):i==2?vec2(0.,r.y):vec2(0.,-r.y);
+        float gap=z-depthAt(uv+delta);
+        ao+=smoothstep(.012,.065,gap)*(1.-smoothstep(.08,.43,gap));
+      }
+      base*=1.-ao*.085*uEffects.y;
+    }
+    if(uCameraMode.x>.5&&uLens<.5)base.r=mix(base.r,e.r,r2);
+
     if(uLens>.5){
       base.r=texture2D(uScreen,uv+(uv-.5)*.009*rim).r;
       base.b=texture2D(uScreen,uv-(uv-.5)*.009*rim).b;
@@ -646,6 +799,11 @@ export const finish = /* glsl */ `
     vec3 halo=textureLod(uScreen,uv,3.).rgb*.27+textureLod(uScreen,uv,4.5).rgb*.29+
               textureLod(uScreen,uv,5.5).rgb*.27+textureLod(uScreen,uv,6.8).rgb*.17;
     vec3 c=base+.274*max(halo-.117,0.)+.044*halo;
+    float meter=lum(textureLod(uScreen,vec2(.5),11.).rgb);
+    float exposure=mix(1.05,.88,smoothstep(.032,.32,meter));
+    vec3 ghost=textureLod(uScreen,.5-centered*.64,5.).rgb;
+    c+=max(ghost-.7,0.)*vec3(.019,.026,.023)*r2*uCameraMode.z;
+    c*=mix(1.,exposure,uCameraMode.z)*(1.-uCameraMode.x*r2*.52);
     c*=uExposure*(1.-smoothstep(.02,.62,r2)*.68);
     c*=1.-smoothstep(.69,1.,rim);
     c=film(c);

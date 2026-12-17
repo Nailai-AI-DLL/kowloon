@@ -1,3 +1,4 @@
+import { monitor } from './street-budget'
 import { mailbox } from './mail'
 import { Life } from './life'
 import { Turn } from './turn'
@@ -62,7 +63,10 @@ const prefs: Settings = {
   sens: 100,
   fov: 68,
   exp: 100,
-  detail: coarse ? 0.8 : 1,
+  detail: coarse || navigator.hardwareConcurrency <= 4 ? 0.8 : 1,
+  bodycam: false,
+  dynamic: coarse,
+
   sway: !reduce,
   steady: reduce,
   mute: false,
@@ -144,6 +148,17 @@ function help(msg: Message, seconds = 3.15, inspecting = false) {
   $('help').classList.add('show')
 }
 function syncLabels() {
+  const locale = document.documentElement.lang
+  const labels = locale.startsWith('zh-Hant')
+    ? ['電影 · TAA', '隨身攝影機', '動態解析度', '拍照 · P']
+    : locale.startsWith('zh')
+      ? ['电影 · TAA', '随身摄像机', '动态分辨率', '拍照 · P']
+      : locale.startsWith('ja')
+        ? ['シネマ · TAA', 'ボディカメラ', '動的解像度', '撮影 · P']
+        : locale.startsWith('ko')
+          ? ['시네마 · TAA', '바디캠', '동적 해상도', '사진 · P']
+          : ['Cinema · TAA', 'Bodycam', 'Dynamic resolution', 'Save photo · P']
+  ;['cinema', 'camLabel', 'autoLabel', 'savePhoto'].forEach((id, i) => ($(id).textContent = labels[i]))
   const muted = prefs.mute || prefs.vol === 0
   $('mute').classList.toggle('active', muted)
   for (const [id, key] of [
@@ -177,6 +192,12 @@ function prefsChanged() {
     localStorage.setItem(key, JSON.stringify(prefs))
   } catch {}
   syncLabels()
+  view.optics.body = prefs.bodycam
+  view.optics.auto = prefs.dynamic && !review
+  if (!view.optics.auto && view.optics.scale !== 1) {
+    view.optics.scale = 1
+    view.resize()
+  }
   view.reducedFlicker = prefs.steady
   sound.setVolume(prefs.vol / 100, prefs.mute)
   if (view.quality !== prefs.detail) {
@@ -199,7 +220,7 @@ function bindSettings() {
       prefsChanged()
     }
   }
-  for (const id of ['sway', 'steady', 'subtitles'] as const) {
+  for (const id of ['sway', 'steady', 'subtitles', 'bodycam', 'dynamic'] as const) {
     const input = $<HTMLInputElement>(id)
     input.checked = prefs[id]
     input.onchange = () => {
@@ -207,6 +228,13 @@ function bindSettings() {
       prefsChanged()
     }
   }
+  $('savePhoto').onclick = () => {
+    view.optics.photo = true
+  }
+  window.addEventListener('keydown', e => {
+    if (state === 'playing' && e.code === 'KeyP' && !e.repeat && !e.ctrlKey && !e.metaKey)
+      view.optics.photo = true
+  })
   const quality = $<HTMLSelectElement>('detail')
   quality.value = String(prefs.detail)
   if (!quality.value) quality.value = '1'
@@ -704,7 +732,17 @@ function events() {
     if (look === event.pointerId) look = -1
   })
 }
+let meter: ReturnType<typeof monitor> | undefined
 function run(now: number) {
+  if (!meter) return frame(now)
+  meter.begin()
+  try {
+    frame(now)
+  } finally {
+    meter.end(now)
+  }
+}
+function frame(now: number) {
   if (state === 'error') return
   requestAnimationFrame(run)
   if (document.hidden || document.getElementById('mailroom')?.hasAttribute('open')) return
@@ -712,6 +750,7 @@ function run(now: number) {
   if (idle && now - previous < (state === 'pause' ? 96 : 31)) return
   const dt = Math.min(0.065, (now - previous) / 1000)
   previous = now
+  if (!idle && view.optics.adapt(dt)) view.resize()
   if (inNight && night) {
     if (!idle) {
       time += dt
@@ -862,6 +901,10 @@ async function boot() {
     $('percent').textContent = Math.round(frac * 100) + '%'
     if (frac > 0.8) $('loadTitle').textContent = t('warm')
   })
+  if (new URLSearchParams(location.search).has('stats'))
+    meter = monitor(view, coarse, () =>
+      inNight ? 'night:' + night?.stage : inShop ? 'shop:' + shop?.stage : '',
+    )
   life = new Life(view, sound)
   walk = new Walker(view.eye, prefs, view.layout.solids, sound)
   $<HTMLImageElement>('family').src =

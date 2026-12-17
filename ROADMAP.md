@@ -9,9 +9,9 @@
 - Use desktop or touch controls, Cantonese dialogue and five interface and subtitle languages.
 - Build from the source in [game/](./game/) or adapt the [story kit](./STORY-KIT.md).
 
-## In local review
+## Street refinements in 01-R9.5
 
-The street art revisions through **01-R9** are local prototypes. The public build above remains 04C.1.
+The first chapter now includes revised street art, local light scattering, wet reflections and an experimental Cinema setting. Ongoing checks include the following.
 
 - Review residential window interiors, traditional sign lettering and doorway decorations with Hong Kong players.
 - Inspect hanging cuts at the butcher’s stall, exposed brickwork, drainage and worn stairs at close range.
@@ -21,7 +21,7 @@ The street art revisions through **01-R9** are local prototypes. The public buil
 
 | Area | What to try | How to evaluate it |
 | --- | --- | --- |
-| Lighting | Prototype local light shafts, reflected flashlight color and wet surface shading. | Verify the blackout sequence and legibility on lower settings. |
+| Lighting | Tune light shafts, flashlight color and wet surface shading. | Verify the blackout sequence and legibility on lower settings. |
 | Image stability | Reduce shimmer on wires and grilles. | Check motion, quick turns and ghosting around silhouettes. |
 | Memory and loading | Evaluate chapter-level asset loading and release. | Measure startup and peak memory, then test checkpoint transitions and offline play. |
 | Street life | Vary grocery packaging, shelf arrangements and handwritten notices. | Review historical references and compare repeat patterns at walking distance. |

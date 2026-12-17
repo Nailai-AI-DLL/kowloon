@@ -22,6 +22,25 @@ export const pi = Math.PI
 export const sides = [-1, 1] as const
 export const v = (p: XYZ) => new V(...p)
 let seed = 1689
+// Decorative work must not shift the deterministic layout of later chapters.
+export function detail(seedValue: number, fn: () => void) {
+  const old = seed
+  seed = seedValue
+  try {
+    fn()
+  } finally {
+    seed = old
+  }
+}
+let lane = false
+export function streetPass(fn: () => void) {
+  lane = true
+  try {
+    fn()
+  } finally {
+    lane = false
+  }
+}
 export function rand(a = 0, b = 1) {
   seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
   return a + ((b - a) * seed) / 4294967296
@@ -241,15 +260,20 @@ export function rod(
     r2,
     r,
     len,
-    N,
-    Math.min(18, Math.ceil(len / (r < 0.02 ? 0.64 : 0.36))),
+    lane && r <= 0.05 ? Math.min(N, r < 0.011 ? 5 : 8) : N,
+    Math.min(18, Math.ceil(len / (lane ? (r < 0.02 ? 0.94 : 0.54) : r < 0.02 ? 0.64 : 0.36))),
     !caps,
   )
   mesh(m, g, v(a).lerp(v(b), 0.5).toArray(), q, [2 * pi * r, len])
 }
 export function wire(m: Finish, line: XYZ[], r: number, count = (line.length - 1) * 5, sides = 6) {
   const path = new CatmullRomCurve3(line.map(v))
-  const geo = new TubeGeometry(path, count, r, sides)
+  const geo = new TubeGeometry(
+    path,
+    lane ? Math.max(line.length - 1, Math.ceil(count * 0.71)) : count,
+    r,
+    lane && r < 0.018 ? Math.min(5, sides) : sides,
+  )
   // Put the long texture axis along the run of the wire.
   mesh(m, geo, [0, 0, 0], undefined, [path.getLength(), 2 * pi * r])
 }

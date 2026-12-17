@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
-    "build": "tsc --noEmit && node tools/compact.mjs && vite build",
+    "build": "tsc --noEmit && node tools/compact.mjs && vite build && node tools/scene-packs.mjs",
     "preview": "vite preview --host 127.0.0.1",
     "bake": "mkdir -p .cache && c++ -O3 -std=c++17 -ffast-math tools/bake.cpp -o .cache/bake && node --import tsx tools/world/write.ts",
     "offline": "tsc --noEmit && node tools/offline.mjs",

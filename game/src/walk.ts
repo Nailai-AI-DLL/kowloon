@@ -11,6 +11,8 @@ export type Settings = {
   sens: number
   fov: number
   exp: number
+  bodycam: boolean
+  dynamic: boolean
   detail: number
   sway: boolean
   steady: boolean

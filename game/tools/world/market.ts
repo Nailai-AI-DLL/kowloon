@@ -1,4 +1,8 @@
-import { BufferAttribute, BufferGeometry, LatheGeometry, Vector2 } from 'three'
+import { stock, hangCut, displayCuts } from './cuts'
+import { raised } from './raised'
+import { butcherDetail } from './patina'
+import { detail } from './geometry'
+import { LatheGeometry, Vector2 } from 'three'
 import {
   area,
   at,
@@ -70,6 +74,7 @@ function plaque(name: Label, p: XYZ, w: number, h: number, glow = 0, depth = 0.0
   at(p, 0, () => {
     box(iron, [0, 0, 0], w + 0.021, h + 0.021, depth)
     label(name, [0, 0, depth * 0.5 + 0.002], w, h, glow)
+    if (name === 'wing') raised(name, w, h, depth / 2 + 0.002)
     for (const s of sides)
       for (const f of sides)
         oval(rim, [s * (w * 0.5 - 0.018), f * (h * 0.5 - 0.019), 0.5 * depth + 0.005], 0.015, 0.014, 0.011, 6)
@@ -205,8 +210,8 @@ function lane() {
     solid([-0.49, 0, 0.302], 0.53, 0.373)
   })
   wall(-1, 16.933, 3.463, () => {
-    at([-0.822, 0, 0], 0, () => gate(1, 1.044, true))
-    downpipe(-0.098, 0.106, 0.078, drain)
+    at([-0.822, 0, 0], 0, () => gate(1, 1.044, true, 5))
+    downpipe(-0.035, 0.106, 0.078, drain)
     downpipe(0.103, 0.081, 0.043, grey)
     windowGrille([0.817, 1.592, 0.011], 1.264, 0.842, 4)
     acUnit([0.692, 2.379, 0.185], 0.729)
@@ -219,7 +224,7 @@ function lane() {
     downpipe(-1.453, 0.061, 0.045, drain)
     fusebox(-1.052, 1.648, 0.424, 0.603)
     box(paint, [0.033, 0.549, 0.021], 2.892, 1.114, 0.081)
-    windowGrille([0.081, 1.562, 0.037], 1.334, 0.931, 1)
+    windowGrille([0.081, 1.562, 0.037], 1.334, 0.931, 5)
     paper(2, [0.957, 1.477, 0.038], 0.492, 0.711, -0.025)
     bucket(-1.04, 0.286, 0.171)
     solid([-1.04, 0, 0.286], 0.357, 0.339)
@@ -241,7 +246,7 @@ function lane() {
     box(paint, [0, 0.543, 0.016], 2.356, 1.103, 0.033)
     downpipe(0.867, 0.138, 0.067, grey)
     downpipe(0.704, 0.112, 0.068, iron)
-    windowGrille([0.149, 1.634, 0.029], 0.887, 0.822, 2)
+    windowGrille([0.149, 1.634, 0.029], 0.887, 0.822, 6)
     shrine([-0.671, 0.03, 0.062])
     solid([-0.667, 0, 0.218], 0.529, 0.382)
     bucket(0.421, 0.308, 0.154, 0, 0x477b76)
@@ -257,7 +262,7 @@ function lane() {
   })
   at([0, 0, -13.086], pi, () => {
     cabinet('street', [2.124, 2.181, 0.044], 1.327, 0.372, 0.08)
-    windowGrille([2.076, 1.4, 0.032], 1.679, 0.971, 3)
+    windowGrille([2.076, 1.4, 0.032], 1.679, 0.971, 7)
     paper(4, [-1.732, 1.486, 0], 0.484, 0.687, -0.063)
     paper(0, [-2.316, 1.42, 0], 0.393, 0.512, 0.015)
     downpipe(1.237, 0.122, 0.081, iron)
@@ -272,7 +277,7 @@ function lane() {
   at([0, 0, -22.003], 0, () => {
     downpipe(-1.209, 0.119, 0.057, grey, 3.31)
     downpipe(1.328, 0.126, 0.068, steel, 3.31)
-    windowGrille([-2.241, 1.54, 0.017], 1.414, 1.094, 4)
+    windowGrille([-2.241, 1.54, 0.017], 1.414, 1.094, 0)
     cabinet('sale', [1.753, 1.622, 0.037], 0.312, 0.487, 0.167)
     paper(6, [2.33, 1.427, 0.018], 0.398, 0.561, 0.052)
     carton([-2.73, 0.012, 0.297])
@@ -327,65 +332,59 @@ function pendant(id: 'bigLamp' | 'littleLamp', len: number, width: number) {
 }
 // A closed, curved cut. Irregular contour, a rounded cross section with flatter
 // broad faces, and a different projection for belly grain, ribs and shoulder.
-function pork(kind: number, p: XYZ, width: number, height: number, depth: number, tilt: number, yaw: number) {
-  const uv: [number, number, number, number] = [
-    kind === 1 ? 0.509 : 0.011,
-    kind === 2 ? 0.512 : 0.012,
-    0.477,
-    0.474,
-  ]
-  const cut = { ...print('market', 0, uv), shadow: true, spec: 0.803 }
-  const a: number[] = [],
-    tex: number[] = [],
-    indices: number[] = []
-  const N = 24,
-    levels = 23
-  const phi = rand(0, 7)
-  function rounded(x: number, k: number) {
-    return Math.sign(x) * Math.pow(Math.abs(x), k)
+function sundries() {
+  // Spare S hooks, a folded bundle of dried tying grass and rolled tray rims.
+  for (const x of [-0.81, 0.707, 0.746]) {
+    wire(
+      polished,
+      [
+        [x + 0.022, railY - 0.017, railZ],
+        [x, railY + 0.028, railZ],
+        [x - 0.03, railY - 0.008, railZ],
+        [x + 0.026, railY - 0.12, railZ + 0.013],
+        [x, railY - 0.164, railZ + 0.014],
+        [x - 0.046, railY - 0.134, railZ + 0.014],
+        [x - 0.039, railY - 0.097, railZ + 0.01],
+      ],
+      0.0045,
+      19,
+    )
   }
-  for (let i = 0; i <= levels; i++) {
-    const v = i / levels
-    const end = Math.min(1, (1 - v) * 12, v * 12)
-    const shape =
-      kind === 0
-        ? 0.52 + 0.52 * Math.pow(Math.max(0, Math.sin(v * 3.145)), 0.68)
-        : 0.8 + 0.2 * Math.sin(v * 3.142)
-    const r = (0.018 + 0.982 * Math.sqrt(end)) * shape
-    const twist = 0.124 * Math.sin(phi + v * 4.67)
-    for (let n = 0; n <= N; n++) {
-      const angle = (n * 2 * pi) / N
-      const u = rounded(Math.sin(angle), 0.548)
-      const z = rounded(Math.cos(angle), 0.632)
-      const edge = 0.958 + 0.066 * Math.sin(14.13 * v + phi + u) + 0.033 * Math.cos(phi + angle * 5 + v * 24)
-      const xx = 0.5 * r * u * edge,
-        zz = 0.5 * r * z * (0.94 + 0.094 * Math.sin(angle * 3 + phi + v * 7))
-      const rib = kind === 2 ? 0.028 * Math.sin((v * 9.17 + u * 0.08) * 6.28) : 0
-      a.push(
-        width * (xx + 0.033 * Math.cos(4.13 * v + phi) + zz * twist),
-        height * (v - 0.5 + 0.015 * Math.sin(6.8 * u + phi + v * 17) + 0.034 * u),
-        depth *
-          (zz -
-            xx * twist +
-            rib +
-            0.139 * Math.sin(phi + v * 4.91) +
-            0.033 * Math.cos(u * 21 + phi + v * 8.61)),
-      )
-      if (kind === 0) tex.push(((n % 12) / 12) * 0.88 + 0.04, v)
-      else tex.push(v, u * 0.481 + 0.5)
-      const j = i * (N + 1) + n
-      if (n < N && i < levels) indices.push(j, j + 1, j + N + 1, j + 1, j + N + 2, j + N + 1)
-    }
+  for (let i = 0; i < 17; i++) {
+    const x = 0.73 + rand(-0.021, 0.021),
+      end = rand(1.51, 1.69),
+      dx = rand(-0.058, 0.05)
+    wire(
+      plain([0xb18c4a, 0xb99a64, 0x947639, 0x856534][i % 4]),
+      [
+        [x + dx, end, railZ + 0.06],
+        [x + 0.012, 1.82, railZ + 0.056],
+        [x, 1.938, railZ + 0.035],
+        [x, 1.956, railZ + 0.007],
+        [x - 0.009, 1.89, railZ - 0.004],
+        [x - 0.51 * dx, end + 0.051, railZ + 0.012],
+      ],
+      0.003,
+      14,
+      4,
+    )
   }
-  if (kind === 0)
-    for (let i = 0; i <= levels; i++)
-      for (let j = 0; j <= N; j++) tex[(i * (N + 1) + j) * 2] = 0.5 + 0.48 * Math.sin((j * 2 * pi) / N)
-  const g = new BufferGeometry()
-  g.setAttribute('position', new BufferAttribute(new Float32Array(a), 3))
-  g.setAttribute('uv', new BufferAttribute(new Float32Array(tex), 2))
-  g.setIndex(indices)
-  g.computeVertexNormals()
-  at(p, [0, yaw, tilt], () => mesh(cut, g, [0, 0, 0]))
+  for (let i = 0; i < 3; i++)
+    rod(
+      red,
+      [0.734, 1.849 + i * 0.005, railZ + 0.029],
+      [0.734, 1.854 + i * 0.005, railZ + 0.029],
+      0.039,
+      0.038,
+      10,
+      false,
+    )
+  for (const z of [-16.289, -15.678]) {
+    box(polished, [-0.139, 0.857, z], 0.487, 0.038, 0.009)
+    rod(rim, [-0.385, 0.876, z], [0.108, 0.876, z], 0.005)
+  }
+  for (const s of sides)
+    rod(rim, [-0.139 + s * 0.246, 0.873, -16.289], [-0.139 + s * 0.246, 0.873, -15.678], 0.005)
 }
 function counter() {
   box(tile, [-0.024, 0.389, -16.056], 2.039, 0.778, 0.814, true)
@@ -425,10 +424,12 @@ function counter() {
   })
   box(polished, [-0.139, 0.835, -15.983], 0.487, 0.013, 0.615)
   for (const s of sides) box(rim, [-0.139 + s * 0.246, 0.853, -15.983], 0.014, 0.034, 0.617)
-  for (let i = 0; i < 3; i++)
-    at([-0.174 + i * 0.026, 0.866 + i * 0.046, -15.846], [-pi / 2, rand(-0.16, 0.16), 0], () =>
-      pork(i % 2, [0, 0, 0], 0.293, 0.174, 0.073, 0.065, -0.26),
-    )
+  // Preserve the original random stream for fixtures outside the counter.
+  for (let i = 0; i < 6; i++) rand()
+  detail(871, () => {
+    displayCuts()
+    sundries()
+  })
   // Mechanical scales, glazed enamel case with brass bezel.
   at(wing.scale, 0, () => {
     box(verdigris, [0, -0.236, -0.119], 0.41, 0.081, 0.328)
@@ -469,8 +470,6 @@ function counter() {
     rod(steel, [x - 0.041, railY, railZ], [x + 0.041, railY, railZ], 0.026)
   }
   for (const [i, x] of rack.entries()) {
-    const length = [0.363, 0.573, 0.415, 0.524][i],
-      width = [0.166, 0.19, 0.237, 0.151][i]
     moving('hang' + i, () =>
       at([x, railY, railZ], 0, () => {
         wire(
@@ -488,23 +487,16 @@ function counter() {
           0.0054,
           20,
         )
-        pork(
-          [1, 2, 0, 1][i],
-          [0, -0.112 - length * 0.5, 0.04 * rand(-1, 1)],
-          width,
-          length,
-          rand(0.078, 0.142),
-          rand(-0.157, 0.122),
-          rand(-0.584, 0.406),
-        )
+        for (let j = 0; j < 5; j++) rand()
+        hangCut(i)
       }),
     )
   }
   for (let i = 0; i < 4; i++) {
-    at([rack[i] - 0.054, 1.808 + rand(-0.037, 0.046), -15.631], [0.088, 0.09, rand(-0.092, 0.097)], () => {
-      rod(rubber[0], [0, 0.111, 0], [0, 0.327, 0], 0.0016)
+    at([rack[i] - 0.079, 1.858 + rand(-0.012, 0.012), -15.631], [0.088, 0.09, rand(-0.092, 0.097)], () => {
+      rod(rubber[0], [0, 0.111, 0], [0, 0.214, 0], 0.0016)
       box(ivory, [0, 0, 0], 0.104, 0.188, 0.003)
-      label((['price3', 'price1', 'price2', 'price0'] as const)[i], [0, 0, 0.003], 0.104, 0.188)
+      label(stock[i].price, [0, 0, 0.003], 0.104, 0.188)
       box(red, [0, 0.096, 0], 0.022, 0.042, 0.011)
     })
   }
@@ -712,6 +704,7 @@ export function market() {
     walls()
     lane()
     counter()
+    detail(798, butcherDetail)
     plumbing()
     backroom()
   })

@@ -1,3 +1,5 @@
+import { doorstep, sill } from './patina'
+import { detail } from './geometry'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {
   at,
@@ -195,7 +197,7 @@ function loopLock() {
   )
   box(brass, [0, 0.119, 0.2], 0.114, 0.086, 0.04)
 }
-export function gate(index: number, w = 1.087, warm = false) {
+export function gate(index: number, w = 1.087, warm = false, home = index) {
   const m = pick([steel, verdigris, iron, grey])
   box(pine, [0, 1.086, -0.046], w, 2.172, 0.103)
   for (let s of sides) {
@@ -234,23 +236,21 @@ export function gate(index: number, w = 1.087, warm = false) {
     ],
     0.013,
   )
-  if (index % 2) {
-    for (let s of sides)
-      sign(s === 1 ? 'lucky0' : 'lucky1', [s * (w * 0.5 + 0.042), 1.277, 0.19], 0.115, 1.388)
-    sign('temple', [0, 2.178, 0.163], 0.737, 0.163)
-  } else {
-    at([0, 1.441, 0.19], [0, 0, pi * 0.25], () => sign('fortune', [0, 0, 0], 0.309, 0.309))
-    paper(3, [0, 0.62, 0.183], 0.426, 0.536, 0.015)
-  }
+  detail(418 + home, () => doorstep(home, w))
   cabinet(('number' + index) as Label, [-w * 0.5 - 0.218, 1.858, 0.047], 0.194, 0.143, 0.03, 0.037)
   if (warm) light([0.016, 1.41, 0.227], 0xff9f51, 0.618, [0.783, 0.783, 0.042], 2.933)
 }
 export function windowGrille(p: [number, number, number], w: number, h: number, idx: number) {
   at(p, 0, () => {
-    const s = idx % 3,
-      t = Math.floor(idx / 3) % 4
+    const s = idx % 4,
+      t = Math.floor(idx / 4) % 2
     panel(
-      print('flats', idx % 2 ? 0.35 : 0.13, [s * 0.3333 + 0.042, t * 0.25 + 0.037, 0.244, 0.182]),
+      print('rooms', [0.48, 0.62, 0.41, 0.71, 0.56, 0.62, 0.52, 0.22][idx], [
+        s * 0.25 + 0.008,
+        t * 0.5 + 0.014,
+        0.234,
+        0.472,
+      ]),
       [0, 0, 0.028],
       w,
       h,
@@ -262,6 +262,7 @@ export function windowGrille(p: [number, number, number], w: number, h: number, 
     for (let i = 0; i < 12; i++)
       rod(steel, [w * (i / 11 - 0.5), -h * 0.5, 0.142], [w * (i / 11 - 0.5), h * 0.5, 0.142], 0.008)
     for (let y of [-0.48, -0.17, 0.17, 0.48]) box(grey, [0, h * y, 0.138], w + 0.024, 0.027, 0.038)
+    detail(810 + idx, () => sill(w, h, idx))
     box(concrete, [0, -h / 2 - 0.048, 0.085], w + 0.195, 0.098, 0.279)
   })
 }

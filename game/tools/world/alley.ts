@@ -1,9 +1,11 @@
+import { masonry } from './masonry'
 import { shaft } from './shaft'
 import { canyon } from './canyon'
 import { crossing } from './crossing'
 import { flat204 } from './flat204'
 import {
   at,
+  streetPass,
   box,
   light,
   mat,
@@ -176,7 +178,7 @@ function homes() {
     bulb([-0.361, 2.399, 0.336], 0.476, 0.63, false)
   })
   wall(1, 3.842, 1.225, () => {
-    windowGrille([0.819, 1.435, 0], 1.138, 0.987, 2)
+    windowGrille([0.819, 1.435, 0], 1.138, 0.987, 0)
     acUnit([0.762, 2.342, 0.24])
     wire(
       iron,
@@ -229,14 +231,14 @@ function homes() {
     solid([-0.96, 0, 0.233], 0.41, 0.337)
   })
   wall(1, 11.541, 1.139, () => {
-    windowGrille([0.299, 1.423, 0], 1.87, 1.24, 3)
+    windowGrille([0.299, 1.423, 0], 1.87, 1.24, 1)
     shrine([-0.997, 0.081, 0.11])
     solid([-0.997, 0, 0.209], 0.53, 0.32)
     light([0.299, 1.584, 0.236], 0xffaa5b, 0.49, [1.421, 0.946, 0.081], 2.78)
     awning(2.72, 2.448, 0.484)
   })
   wall(-1, 14.957 + wellShift, 0.925, () => {
-    windowGrille([-0.735, 1.636, 0], 1.29, 1.058, 4)
+    windowGrille([-0.735, 1.636, 0], 1.29, 1.058, 2)
     at([0.843, 0, 0], 0, () => gate(3, 0.934, false))
     acUnit([-0.635, 2.638, 0.223])
     downpipe(-1.558, 0.107, 0.066)
@@ -362,14 +364,17 @@ import { tailor } from './tailor'
 import { workshop } from './workshop'
 import { ming } from './ming'
 export function build() {
-  ground()
-  homes()
-  overhead()
-  exterior()
-  at([0, 0, -wellShift], 0, court)
-  streetEnds()
-  market()
-  streetLife()
+  streetPass(() => {
+    ground()
+    homes()
+    overhead()
+    exterior()
+    at([0, 0, -wellShift], 0, court)
+    streetEnds()
+    market()
+    streetLife()
+    masonry()
+  })
   tenement()
   overheadServices()
   flat204()

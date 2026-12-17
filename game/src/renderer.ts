@@ -1,3 +1,5 @@
+import { inflate } from './decode'
+import { Optics } from './optics'
 import { Slosh } from './slosh'
 import { Broadcast } from './broadcast'
 import { projectResidents } from './figure/projection'
@@ -16,6 +18,8 @@ import { vertex, fragment, finish, fullscreenVertex } from './surfaces'
 import type { Layout } from './level'
 
 const photos = new Set([
+  'rooms',
+  'blessings',
   'ming',
   'workshop',
   'entry',
@@ -51,8 +55,7 @@ async function load<T>(path: string, mode: 'json' | 'gzip'): Promise<T> {
     const res = await fetch(url)
     if (!res.ok) throw new Error(path + ' ' + res.status)
     if (mode === 'json') return await res.json()
-    const unpacked = res.body!.pipeThrough(new DecompressionStream('gzip'))
-    return (await new Response(unpacked).arrayBuffer()) as T
+    return (await inflate(res)) as T
   })
 }
 export class AlleyRenderer {
@@ -94,7 +97,13 @@ export class AlleyRenderer {
       old.dispose()
     })
   }
+  optics = new Optics()
   private common = {
+    uStep: { value: new T.Vector4(0, 0, -10, 0) },
+    uProbe: { value: [new T.Vector3(), new T.Vector3()] },
+    uEffects: { value: this.optics.effects },
+    uCameraMode: { value: new T.Vector4() },
+    uDepthView: { value: null as T.DepthTexture | null },
     uContact: { value: this.contacts },
     uWater: { value: this.slosh.value },
     uRoom: { value: this.room },
@@ -134,6 +143,28 @@ export class AlleyRenderer {
     uPower: { value: Array.from({ length: 7 }, () => new T.Vector3()) },
   }
   private lights: { p: T.Vector3; r2: number; c: T.Vector3; d2: number; switched: boolean }[] = []
+  private sections: {
+    geometry: T.BufferGeometry
+    segments: { start: number; count: number; box: T.Box3 }[]
+  }[] = []
+  private clipping = new T.Frustum()
+  private clipMatrix = new T.Matrix4()
+  private trim(camera: T.Camera) {
+    camera.updateMatrixWorld()
+    this.clipping.setFromProjectionMatrix(
+      this.clipMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
+    )
+    for (const { geometry, segments } of this.sections) {
+      let start = -1,
+        end = 0
+      for (const s of segments) {
+        if (!this.clipping.intersectsBox(s.box)) continue
+        if (start < 0) start = s.start
+        end = s.start + s.count
+      }
+      geometry.setDrawRange(Math.max(0, start), start < 0 ? 0 : end - start)
+    }
+  }
   private batches: { motion?: string; zone: number; material: string; mesh: T.Mesh }[] = []
   channel = 1
   visitor = -10
@@ -164,6 +195,8 @@ export class AlleyRenderer {
     this.shadow = new T.WebGLRenderTarget(768, 768, {
       depthTexture: new T.DepthTexture(768, 768, T.UnsignedIntType),
     })
+    this.color.depthTexture = new T.DepthTexture(1, 1, T.UnsignedIntType)
+    this.common.uDepthView.value = this.color.depthTexture
     this.common.uShadow.value = this.shadow.depthTexture
     this.common.uReflection.value = this.water.texture
     this.common.uScreen.value = this.color.texture
@@ -183,13 +216,18 @@ export class AlleyRenderer {
   resize() {
     const w = window.innerWidth,
       h = window.innerHeight
-    const density = Math.min(window.devicePixelRatio || 1, Math.sqrt(2250000 / (w * h)), 1.65) * this.quality
+    const density =
+      Math.min(window.devicePixelRatio || 1, Math.sqrt(2250000 / (w * h)), 1.65) *
+      Math.min(1, this.quality) *
+      this.optics.scale
     const a = Math.max(2, Math.round(w * density)),
       b = Math.max(2, Math.round(h * density))
     this.gl.setSize(a, b, false)
     this.eye.aspect = w / h
     this.eye.updateProjectionMatrix()
-    this.color.samples = this.quality >= 0.99 ? Math.min(this.gl.capabilities.maxSamples, 2) : 0
+    const samples = this.quality === 1 ? Math.min(this.gl.capabilities.maxSamples, 2) : 0
+    if (this.color.samples !== samples) this.color.dispose()
+    this.color.samples = samples
     this.color.setSize(a, b)
     this.water.setSize(Math.floor(a * 0.512), Math.floor(b * 0.512))
     this.market.resize(a, b)
@@ -197,7 +235,9 @@ export class AlleyRenderer {
   }
   async init(progress: (fraction: number) => void) {
     this.layout = await load<Layout>('alley.json', 'json')
-    const geometry = load<ArrayBuffer>('alley.bin', 'gzip')
+    const geometry = Promise.all(
+      (this.layout.packs ?? ['alley.bin']).map(path => load<ArrayBuffer>(path, 'gzip')),
+    )
     const loader = new T.TextureLoader()
     const mobile = matchMedia('(pointer: coarse)').matches
     const prefix = mobile && !window.kowloonFiles ? 'compact/' : ''
@@ -213,10 +253,23 @@ export class AlleyRenderer {
         paths.add('materials/' + name + '-nr')
       }
     }
-    const [raw] = await Promise.all([
+    const [archives] = await Promise.all([
       geometry,
       pool(paths, mobile ? 7 : 10, async path => {
         const tex = await loadAsset(prefix + path + '.webp', url => loader.loadAsync(url))
+        // Preserve base colour and lettering. Pack only high resolution normal/roughness maps down.
+        const limit = path.endsWith('-nr') ? 768 : 0
+        if (limit && tex.image.width > limit) {
+          const buf = document.createElement('canvas')
+          buf.width = limit
+          buf.height = Math.round((limit * tex.image.height) / tex.image.width)
+          const ctx = buf.getContext('2d')
+          if (ctx) {
+            ctx.imageSmoothingQuality = 'high'
+            ctx.drawImage(tex.image, 0, 0, buf.width, buf.height)
+            ;(tex as T.Texture).image = buf
+          }
+        }
         if (path.startsWith('scene/')) {
           tex.flipY = false
           tex.minFilter = T.LinearFilter
@@ -237,8 +290,11 @@ export class AlleyRenderer {
     this.market.assignResidents(this.common.uResidents.value)
     this.market.assignDust(library.get('stucco')!)
     this.common.uGrime.value = library.get('stucco')!
-    let offset = 0
+    const offsets = archives.map(() => 0)
     for (const b of this.layout.batches) {
+      const pack = b.pack ?? 0,
+        raw = archives[pack]
+      let offset = offsets[pack]
       const geom = new T.BufferGeometry(),
         n = b.vertices
       const floats = (name: string, s: number) => {
@@ -258,6 +314,7 @@ export class AlleyRenderer {
       offset += n % 4
       geom.setIndex(new T.BufferAttribute(new Uint32Array(raw, offset, b.indices), 1))
       offset += b.indices * 4
+      offsets[pack] = offset
       const key = b.material
       const pendant = b.motion?.endsWith('Lamp')
       const special = b.motion?.startsWith('linen')
@@ -306,12 +363,15 @@ export class AlleyRenderer {
         if (special === 'laundry') defs.LINEN = 1
         if (special === 'redBulb') defs.RED = 1
         if (pendant) defs.PENDANT = 1
+        if (key === 'rooms') defs.ROOM_WINDOW = 1
         if (key === 'ceramic') defs.TILES = 1
         if (key === 'market') defs.PORK = 1
         if (key === 'roadend') defs.HORIZON = 1
         if (key === 'glass') defs.GLASS = 1
         if (key === 'crt') defs.CRT = 1
+        if (['metal', 'shutter', 'rust'].includes(key)) defs.ALLOY = 1
         if (porous.has(key)) defs.WEATHER = 1
+        if (['cement', 'stucco', 'jade', 'flake'].includes(key)) defs.MASONRY = 1
         if (key === 'street' || key === 'flats' || key === 'roadend') defs.OUTSIDE = 1
         const uniforms = {
           ...this.common,
@@ -324,6 +384,15 @@ export class AlleyRenderer {
           new T.ShaderMaterial({ vertexShader: vertex, fragmentShader: fragment, uniforms, defines: defs }),
         )
       }
+      if (b.slices)
+        this.sections.push({
+          geometry: geom,
+          segments: b.slices.map(s => ({
+            start: s.start,
+            count: s.count,
+            box: new T.Box3(new T.Vector3().fromArray(s.bounds), new T.Vector3().fromArray(s.bounds, 3)),
+          })),
+        })
       const mesh = new T.Mesh(geom, materials.get(matID))
       if (b.motion) (b.zone >= 6 ? this.landing : this.market).bind(b.motion, mesh)
       mesh.name = key + '/' + b.zone
@@ -331,7 +400,8 @@ export class AlleyRenderer {
       this.batches.push({ mesh, motion: b.motion, zone: b.zone, material: key })
       this.scene.add(mesh)
     }
-    if (offset !== raw.byteLength) throw new Error('Level binary length mismatch')
+    if (archives.some((raw, i) => offsets[i] !== raw.byteLength))
+      throw new Error('Level binary length mismatch')
     this.lights = this.layout.fixtures.map(l => ({
       p: new T.Vector3().fromArray(l.pos),
       c: new T.Vector3().fromArray(l.color),
@@ -345,6 +415,29 @@ export class AlleyRenderer {
     progress(0.89)
     await this.gl.compileAsync(this.scene, this.eye)
     progress(1)
+  }
+  private resident = -1
+  private warm: T.Texture[] = []
+  private manageMaps(zone: number) {
+    if (this.resident !== zone) {
+      this.resident = zone
+      this.warm = []
+      const keep = new Set<string>()
+      const candidates = new Set<string>()
+      for (const b of this.batches) {
+        if (!photos.has(b.material)) continue
+        const group = b.zone < 6 ? 0 : b.zone < 8 ? 1 : b.zone < 11 ? 2 : 3
+        candidates.add(b.material)
+        if (Math.abs(group - zone) <= 1) keep.add(b.material)
+      }
+      for (const name of candidates) {
+        const tex = this.library.get(name)!
+        if (keep.has(name)) this.warm.push(tex)
+        else tex.dispose()
+      }
+    }
+    const tex = this.warm.pop()
+    if (tex) this.gl.initTexture(tex)
   }
   library = new Map<string, T.Texture>()
   peephole(time: number, exposure: number) {
@@ -367,8 +460,8 @@ export class AlleyRenderer {
     this.common.uTime.value = time
     this.gl.setRenderTarget(this.color)
     this.gl.render(scene, this.eye)
-    this.gl.setRenderTarget(null)
-    this.screen.render(this.gl)
+    this.common.uScreen.value = this.color.texture
+    this.present()
   }
   draw(time: number, light: number, exposure = 1, flashDirection?: T.Quaternion) {
     const { gl, scene, eye, common: u, reflection, flash } = this
@@ -391,6 +484,9 @@ export class AlleyRenderer {
     eye.updateMatrixWorld()
     const pos = eye.position,
       d = -pos.z
+    const step = u.uStep.value
+    const travel = Math.hypot(step.x - pos.x, step.y - pos.z)
+    if (travel > 0.53) step.set(pos.x, pos.z, travel > 1.4 ? time - 5 : time, 0)
     this.market.update(time, light, d)
     const hall = this.landing.pose
     this.slosh.update(time, pos.x, pos.z, eye.rotation.y, hall.bucket === 'carried', bway.gust, bway.guest)
@@ -417,12 +513,27 @@ export class AlleyRenderer {
       u.uPower.value[i].copy(c)
       if (switched) u.uPower.value[i].multiplyScalar(u.uCircuit.value)
     }
+    // Two local irradiance probes at floor and head height.
+    u.uProbe.value.forEach((probe, i) => {
+      probe.setScalar(0)
+      for (const l of this.lights) {
+        if (l.d2 > 81) break
+        const d2 =
+          (pos.x - l.p.x) ** 2 + (pos.z - l.p.z) ** 2 + ((d > 32 ? 2 : 0) + 0.35 + i * 2.1 - l.p.y) ** 2
+        probe.addScaledVector(
+          l.c,
+          ((0.105 * Math.max(0, 1 - d2 / 64) ** 2) / (1 + d2)) * (l.switched ? u.uCircuit.value : 1),
+        )
+      }
+      probe.clampScalar(0, 0.23)
+    })
     const yard = pos.x > 1.48 && d > 36 && power.door > 0.95
     this.loft.group.visible = false
     u.uPeek.value = power.sewing.peek
     u.uFanAngle.value = power.sewing.blade
     this.weather.group.visible = false
     const inHouse = pos.x > 24 && (power.sewing.closed > 0.999 || pos.x > 26.95)
+    this.manageMaps(inHouse || bway.supper ? 3 : yard ? 2 : d > 27 ? 1 : 0)
     const exterior = yard && !inHouse
     if (exterior) this.weather.update(time, bway, u.uSize.value.y, u.uGrime.value!)
     // Keep the timber leaf in the exterior draw list until the latch
@@ -472,6 +583,8 @@ export class AlleyRenderer {
       for (const b of this.batches)
         if (
           [
+            'rooms',
+            'blessings',
             'paper',
             'residence',
             'floor',
@@ -488,6 +601,7 @@ export class AlleyRenderer {
           b.mesh.visible = false
       scene.overrideMaterial = this.depthMaterial
       gl.setRenderTarget(this.shadow)
+      this.trim(flash)
       gl.render(scene, flash)
       scene.overrideMaterial = null
       showZones()
@@ -513,11 +627,16 @@ export class AlleyRenderer {
         .copy(d > 31.93 ? this.interiors : this.sky)
         .lerp(this.unlit, stairs)
       gl.setRenderTarget(this.water)
+      this.trim(reflection)
       gl.render(scene, reflection)
       this.scene.background = this.backdrop.copy(this.sky).lerp(this.unlit, stairs)
       showZones()
+      this.trim(eye)
       this.market.transmit(gl, scene, eye)
-    } else this.scene.background = this.interiors
+    } else {
+      this.scene.background = this.interiors
+      this.trim(eye)
+    }
     // Draw a genuinely different point of view behind the boards. Hide
     // the aperture during this pass and restore the outage on the far side.
     if (!bway.supper && power.sewing.peek > 0 && pos.x > 39.35 && Math.sin(eye.rotation.y) < 0.57) {
@@ -537,11 +656,27 @@ export class AlleyRenderer {
       this.loft.group.visible = pos.x < 44.71 && pos.z < -38.63
       this.dinner.update(gl, eye, power.meal, time, light)
     }
+    this.optics.begin(
+      eye,
+      this.color,
+      this.quality > 1 && !u.uLens.value && !bway.supper && !this.reducedFlicker,
+    )
     gl.setRenderTarget(this.color)
     gl.render(scene, eye)
     if (bway.supper) this.dinner.drawHand(gl, eye)
     else this.loft.drawHand(gl, eye, power.sewing)
-    gl.setRenderTarget(null)
-    this.screen.render(gl)
+    u.uScreen.value = this.optics.end(gl, eye, this.color)
+    this.present()
+  }
+  private present() {
+    this.common.uCameraMode.value.set(
+      this.optics.body ? 1 : 0,
+      this.quality === 1 ? 0 : 1,
+      this.reducedFlicker ? 0 : 1,
+      this.quality >= 0.8 ? 1 : 0,
+    )
+    this.gl.setRenderTarget(null)
+    this.screen.render(this.gl)
+    this.optics.save(this.gl)
   }
 }

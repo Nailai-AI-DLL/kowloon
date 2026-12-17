@@ -16,6 +16,12 @@ The game pairs **Three.js and WebGL 2** with spatial sound in **Web Audio**. Lis
 
 **Development** · I use OpenAI Codex to develop and test the game, then review scenes through playtesting and feedback from Hong Kong players. The [credits](./credits.txt) document the use of OpenAI image generation and Fish Audio.
 
+## 01-R9.5《光與塵》 · Light and Dust
+
+Walk down Lung Chun Road with the flashlight off, then switch it on by the butcher’s stall. Watch the red light spill across the tiles and the reflections break underfoot. Try Bodycam in Settings or press **P** during play to save a clean screenshot.
+
+這次精修第一章的住宅窗景、招牌、肉檔、建築與街燈。保留粵語原聲及十五個章節起點。
+
 **04C.1《唔好開門》 · 龍津樓信箱**
 
 [**打開信箱牆 · Chapter select**](https://nailai-ai-dll.github.io/kowloon/?start=mail)
