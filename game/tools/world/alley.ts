@@ -54,6 +54,7 @@ import {
   waterSet,
 } from './fixtures'
 import { dentist, gate, store, windowGrille } from './fronts'
+import { sweepings } from './remnants'
 import { court, exterior, streetEnds } from './outer'
 
 import { tenement } from './tenement'
@@ -374,6 +375,7 @@ export function build() {
     market()
     streetLife()
     masonry()
+    sweepings()
   })
   tenement()
   overheadServices()

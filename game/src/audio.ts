@@ -100,7 +100,37 @@ export class Soundscape {
     this.muted = mute
     if (this.ctx) this.main.gain.setTargetAtTime(mute || !this.active ? 0 : vol, this.ctx.currentTime, 0.045)
   }
+  private pane?: AudioBufferSourceNode
+  private ambience!: GainNode
+  private distanceBed!: GainNode
+  private silence = 0
+  windowLine() {
+    if (!this.ctx || !this.active || !this.tenants.windowAsk) return
+    const src = this.ctx.createBufferSource(),
+      bus = this.spatial([1.33, 1.54, -3.023], 0.92, 1.17)
+    bus.filter.frequency.value = 2960
+    src.buffer = this.tenants.windowAsk
+    src.connect(bus.filter)
+    src.start()
+    this.pane = src
+  }
+  behindDrop(at: Pos) {
+    if (!this.ctx || !this.active) return
+    const bus = this.spatial(at, 0.84, 1.45).filter
+    this.ping(1334, 693, 0.121, 0.13, 0.89, bus)
+    this.ping(2590, 1468, 0.186, 0.089, 0.912, bus, 'noise', 3)
+    this.ring([-0.81, 1.94, -15.964], 0.22, 1.81, 1242)
+  }
+  streetQuiet(far: number, near: number) {
+    if (!this.ctx || (!this.silence && !far && !near)) return
+    this.silence = Math.max(far, near)
+    this.distanceBed.gain.setTargetAtTime(1 - 0.995 * far, this.ctx.currentTime, 0.08)
+    this.ambience.gain.setTargetAtTime(1 - 0.996 * near, this.ctx.currentTime, 0.08)
+  }
   reset() {
+    this.streetQuiet(0, 0)
+    this.pane?.stop()
+    this.pane = undefined
     this.inShop = false
     this.night = false
     this.nightSound(0, 0, 0, false, true)
@@ -139,11 +169,15 @@ export class Soundscape {
       this.indoors = c.createGain()
       this.indoors.connect(this.main)
       this.indoors.connect(this.echo)
+      this.ambience = c.createGain()
+      this.distanceBed = c.createGain()
+      this.distanceBed.connect(this.ambience)
+      this.ambience.connect(this.indoors)
       this.white = c.createBuffer(1, c.sampleRate * 3, c.sampleRate)
       const samples = this.white.getChannelData(0)
       for (let i = 0; i < samples.length; i++) samples[i] = gap(-1, 1)
       const constant = (p: Pos, vol: number, f: number, q = 0.1, ref = 1.5) => {
-        const t = this.spatial(p, vol, ref, this.indoors)
+        const t = this.spatial(p, vol, ref, this.sources.length < 2 ? this.distanceBed : this.ambience)
         this.loop(t.filter, f, q)
         this.sources.push(t)
         return t
@@ -159,7 +193,7 @@ export class Soundscape {
       this.osc(line.filter, 199.91, 0.008)
       const bed = c.createGain()
       bed.gain.value = 0.047
-      bed.connect(this.main)
+      bed.connect(this.distanceBed)
       this.stairBed = bed
       this.osc(bed, 48, 0.352)
       this.osc(bed, 48.75, 0.306)

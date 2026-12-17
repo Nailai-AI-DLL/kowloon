@@ -50,3 +50,15 @@ Greg Girard 的室內與巷道組照收錄於 MAS Context 第 19 期。PDF 頁�
 | 紙品與字樣 | 店家手寫價紙、住宅揮春、告示分開設計，字形保持比例，實際字樣另查年代 | S3、S4 |
 
 現有掃描來源與細節見 [assets.md](assets.md)。正式選材時逐張核對貼圖。以入口、肉檔旁、貼窗正看、沿牆斜看四組固定視角做精修前後對照。記錄手電筒開關下的主畫面、反射、陰影、繪製次數、貼圖記憶體與幀時間。先測 01，不推算全遊戲效能。
+
+## 01-R10 至 R12　住戶、收檔與夜深
+
+- [Unwire 老士多訪談及照片](https://unwire.hk/2016/01/08/store/people-interview/) 記錄南山邨等地的老店及沿用多年的陳列櫃。以高處掛貨、櫃面收銀和密排小包裝分配視覺密度。這批照片攝於後來的香港，不能當成八十年代寨城街景。
+- [老士多口述及用品](https://www.collection.news/appledaily/articles/IV72YDT3ETRCAZJ3SNKBG4VCW4) 與 [黃伯的雜貨店回憶](https://www.am730.com.hk/columns/193625) 提供曬衣夾零食圈、涼果樽及紙皮架的陳列參考。
+- [Greg Girard，MAS Context 19，寨城照片及圖說](https://forskning.ruc.dk/files/44197570/MAS_Context_Issue19_TRACE.pdf#page=33) 用來理解工作區、居所、供水及走道的關係。將水痕集中在接駁點下方，紙屑和泥砂堆在渠蓋旁與牆腳，常踩的石屎表面另做磨耗。
+
+德記的貨品、賒數、門口告示與住戶故事均為虛構。新增圖集由 tools/street-paper.mjs 繪製，沒有把上述報導的照片放進遊戲。
+
+### 重測
+
+把未改版的 src、public、index.html、vite.config.ts 存到 .cache/r12/base。用 node tools/street-review.mjs before 15 及 node tools/street-review.mjs after 15 分開測量，最後執行 node tools/street-report.mjs。node tools/street-encounters.mjs 另以受控時序檢查窗戶與肉檔，包含強制切換後門視角的構圖檢查。node tools/chapter-light.mjs 產出章節起點對照。這些鏡位不涵蓋全部即時演出。

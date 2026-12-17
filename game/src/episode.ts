@@ -82,6 +82,9 @@ export class Episode {
   get caption() {
     return this.voice
   }
+  get autoRelit() {
+    return this.relit
+  }
   get powered() {
     return this.lit
   }
@@ -94,6 +97,10 @@ export class Episode {
     this.audio.quiet()
     this.voice = undefined
     this.until = 0
+  }
+  pauseBroadcast(time: number) {
+    if (this.voice && clips[this.voice].speaker === 'television') this.cancel()
+    this.nextTV = Math.max(this.nextTV, time + 2.2)
   }
   retune(time: number) {
     if (this.voice && clips[this.voice].speaker === 'television') this.cancel()

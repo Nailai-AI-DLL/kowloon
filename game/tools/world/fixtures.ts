@@ -178,7 +178,12 @@ export function fusebox(x: number, y: number, w = 0.35, h = 0.45, z = 0.09) {
   box(iron, [x, y, z], w, h, z * 2)
   box(verdigris, [x, y, z * 2], w * 0.94, h * 0.96, 0.015)
   box(black, [x, y + 0.038, z * 2 + 0.015], w * 0.63, h * 0.48, 0.022)
-  sign('brass', [x, y + 0.038, z * 2 + 0.027], w * 0.568, h * 0.433)
+  panel(
+    print('sundries', 0.07, [0.003 + 0.25 * (Math.abs(Math.round(x * 10)) % 4), 0.503, 0.244, 0.244]),
+    [x, y + 0.038, z * 2 + 0.027],
+    w * 0.568,
+    h * 0.433,
+  )
   box(steel, [x, y - h * 0.34, z * 2 + 0.02], 0.072, 0.03, 0.031)
   for (let s of sides)
     wire(

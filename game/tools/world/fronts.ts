@@ -1,3 +1,4 @@
+import { threshold, provisions } from './remnants'
 import { doorstep, sill } from './patina'
 import { detail } from './geometry'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
@@ -105,8 +106,8 @@ export function store() {
     const x = 0.44 + i * 0.199
     rod(mat('wood', 0xaa7254, 0.38, 0.78), [x, 0.965, 0.127], [x, 1.171, 0.127], 0.089)
     rod(mat('flake', 0xbe331a, 0.56), [x, 1.158, 0.127], [x, 1.21, 0.127], 0.092)
-    sign('label', [x, 1.059, 0.218], 0.126, 0.146)
   }
+  detail(997, provisions)
   // 12-inch CRT, rabbit ears, radio dial.
   box(pine, [1.25, 1.144, -0.015], 0.519, 0.39, 0.414)
   box(black, [1.214, 1.156, 0.2], 0.38, 0.316, 0.025)
@@ -236,6 +237,7 @@ export function gate(index: number, w = 1.087, warm = false, home = index) {
     ],
     0.013,
   )
+  detail(109 + home, () => threshold(home, w))
   detail(418 + home, () => doorstep(home, w))
   cabinet(('number' + index) as Label, [-w * 0.5 - 0.218, 1.858, 0.047], 0.194, 0.143, 0.03, 0.037)
   if (warm) light([0.016, 1.41, 0.227], 0xff9f51, 0.618, [0.783, 0.783, 0.042], 2.933)

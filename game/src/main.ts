@@ -290,6 +290,8 @@ function title() {
   turn.reset()
   change('title')
   syncLabels()
+  view.market.resetStreet()
+  view.vermin.reset()
   episode = new Episode(view.market.pose, sound, sawWindow)
   view.landing.pose = landingPose()
   homes = new Residents(view.landing.pose, sound)
@@ -568,9 +570,10 @@ function hud() {
   }
   const activeHelp = time < helpUntil
   const showReading = activeHelp && reading
-  const main = prefs.subtitles ? episode.caption : undefined
+  const question = prefs.subtitles && view.market.street.talking
+  const main = prefs.subtitles && !question ? episode.caption : undefined
   const resident = prefs.subtitles ? homes.caption : undefined
-  const line = main ?? resident?.id
+  const line = question ? 'windowAsk' : (main ?? resident?.id)
   const speaker = main ? clips[main].speaker : resident?.speaker
   const cue = line ? speaker + '-' + line : undefined
   if (cue !== spoken) {
@@ -818,6 +821,7 @@ function frame(now: number) {
     if (!turn.active && !photo && !view.landing.pose.bridge.done) walk.update(dt, time, view.fly)
     const { x, z } = view.eye.position
     episode.tick(time, dt, x, z, view.channel)
+    view.market.street.tick(time, dt, view.eye, episode, sound, !!homes.caption || !!episode.caption)
     view.programme = episode.caption ?? ''
     walk.passageOpen = episode.passageOpen
     homes.pitch = walk.pitch

@@ -4,14 +4,14 @@ import path from 'node:path'
 import { chromium } from 'playwright'
 import fs from 'node:fs'
 const b = await chromium.launch({ channel: 'chrome' })
-const dir = 'releases/01-R9.5/'
+const dir = 'releases/01-R12/'
 const data = []
 try {
   for (const id of ['before', 'after']) {
     const server = await createServer({
-      root: path.resolve(id === 'before' ? '.cache/r95/base' : '.'),
+      root: path.resolve(id === 'before' ? '.cache/r12/base' : '.'),
       configFile: false,
-      cacheDir: path.resolve('.cache/r95/vite' + id),
+      cacheDir: path.resolve('.cache/r12/vite' + id),
       server: { port: 5297, host: '127.0.0.1', hmr: false, watch: null, fs: { allow: [process.cwd()] } },
       plugins: [
         {
@@ -92,7 +92,7 @@ try {
           .map(
             (set, j) =>
               '<div>' +
-              (j ? '01-R9.5' : '01-R9') +
+              (j ? '01-R12' : '01-R9.5') +
               '　' +
               set[i].ms +
               ' ms　/　' +
@@ -107,7 +107,7 @@ try {
     .join('')
   fs.writeFileSync(
     dir + 'Checkpoints.html',
-    '<!doctype html><html lang="zh-Hant"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>九龍寨城 · 章節巡覽</title><style>body{margin:4vw;background:#101614;color:#dfdcd2;font:16px/1.7 sans-serif}section{display:flex;gap:1vw}div{width:50%}img{width:100%;display:block}h2{color:#e7b780;border-top:1px solid #484537;padding-top:1em}@media(max-width:760px){section{display:block}div{width:100%}}</style><h1>光與塵　/　15 個章節起點</h1>含劇情畫面。依信箱順序啟動，1280 × 720，模擬步長 16.67 ms，預熱 8 幀後取 15 幀中位數。含遊戲更新與同步讀回。04B 與 04C 首段先推進 4 秒避開黑場，數據只代表開始時的負載。' +
+    '<!doctype html><html lang="zh-Hant"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>九龍寨城 · 章節巡覽</title><style>body{margin:4vw;background:#101614;color:#dfdcd2;font:16px/1.7 sans-serif}section{display:flex;gap:1vw}div{width:50%}img{width:100%;display:block}h2{color:#e7b780;border-top:1px solid #484537;padding-top:1em}@media(max-width:760px){section{display:block}div{width:100%}}</style><h1>有人住過　/　15 個章節起點</h1>含劇情畫面。依信箱順序啟動，1280 × 720，模擬步長 16.67 ms，預熱 8 幀後取 15 幀中位數。含遊戲更新與同步讀回。04B 與 04C 首段先推進 4 秒避開黑場，數據只代表開始時的負載。' +
       content,
   )
 } finally {

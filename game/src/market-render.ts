@@ -1,3 +1,5 @@
+import { StreetEvents } from './street-events'
+import { silhouette, puppet } from './figure/actor'
 import { residentGLSL } from './figure/projection'
 import * as T from 'three'
 import { curtainWidth, cutLengths, railY, railZ, rack, wing, type XYZ } from './plan'
@@ -161,6 +163,19 @@ const bowlFragment = /*glsl*/ `
  }
 `
 export class MarketRender {
+  street = new StreetEvents()
+  resetStreet() {
+    this.street = new StreetEvents()
+  }
+  private pass = silhouette()
+  private butcher = puppet(this.pass.layer, this.pass.ink, 0)
+  lastWorker(gl: T.WebGLRenderer, cam: T.PerspectiveCamera, t: number) {
+    if (!this.street.owner || cam.position.z < -26) return
+    this.butcher.root.position.set(this.street.rear ? 1.85 : 0.76, 0, this.street.rear ? -18.02 : -16.38)
+    this.butcher.root.rotation.y = this.street.rear ? Math.PI : -0.37
+    this.butcher.pose('serve', (t * 0.19) % 1)
+    this.pass.draw(gl, cam, 0.74 * this.street.owner)
+  }
   pose = initialPose()
   screen: T.WebGLRenderTarget
   private focus = new T.Vector3(...wing.curtain)
@@ -326,8 +341,23 @@ export class MarketRender {
       0.036 * Math.sin(3.64 * t) + 0.108 * pull,
     )
     this.move('lever', wing.tap, 0, (1 - flow) * 2.516, 0)
-    this.move('needle', wing.scale, 0, 0, -needle * 3.476 + 0.01 * Math.sin(t * 4))
-    this.move('pan', wing.scale, 0, 0, 0.02 * Math.sin(t * 2.36), -needle * 0.043)
+    const a = Math.max(0, t - this.street.hook)
+    this.move('spare', [-0.81, railY, railZ], 0, 0, 0.49 * Math.exp(-a * 0.86) * Math.sin(a * 8.5))
+    this.move(
+      'needle',
+      wing.scale,
+      0,
+      0,
+      -Math.max(needle, this.street.weight) * 3.476 + 0.01 * Math.sin(t * 4),
+    )
+    this.move(
+      'pan',
+      wing.scale,
+      0,
+      0,
+      0.02 * Math.sin(t * 2.36),
+      -Math.max(needle, this.street.weight) * 0.043,
+    )
     this.move(
       'string',
       [wing.cord[0], 2.18, wing.cord[2]],
@@ -340,12 +370,15 @@ export class MarketRender {
     for (let i = 0; i < rack.length; i++) {
       // Different centres of mass on a common rail, with a faint draft from the fan.
       const omega = Math.sqrt(9.81 / (0.114 + cutLengths[i] * 0.54))
+      const elapsed = Math.max(0, t - this.street.nudge)
+      const kick =
+        (this.street.nearest === i ? 0.163 : 0.019) * Math.sin(omega * elapsed) * Math.exp(-elapsed * 1.55)
       const phase = omega * t + 1.73 * i
       const air = 0.72 + 0.28 * Math.cos(0.93 * t + i)
       this.move(
         'hang' + i,
         [rack[i], railY, railZ],
-        0.034 * air * Math.sin(phase),
+        kick + 0.009 * air * Math.sin(phase),
         0.054 * Math.sin(0.34 * phase + i),
         0.027 * air * Math.cos(phase + 0.45),
       )
@@ -388,7 +421,7 @@ export class MarketRender {
   impact(age: number) {
     this.u.age.value = age
   }
-  transmit(gl: T.WebGLRenderer, scene: T.Scene, camera: T.Camera) {
+  transmit(gl: T.WebGLRenderer, scene: T.Scene, camera: T.PerspectiveCamera, time: number) {
     if (!this.group.visible || camera.position.distanceToSquared(this.focus) > 93) return
     this.visible.setFromProjectionMatrix(
       this.transform.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
@@ -402,6 +435,7 @@ export class MarketRender {
     this.stream.visible = false
     gl.setRenderTarget(this.screen)
     gl.render(scene, camera)
+    if (this.street.rear) this.lastWorker(gl, camera, time)
     this.stream.visible = flowing
     this.glass.visible = true
   }

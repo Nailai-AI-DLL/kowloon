@@ -185,7 +185,7 @@ function stoppedClock() {
 }
 function grocer() {
   wall(-1, 3.836, 1.225, () => {
-    at([0.081, 0.951, 0.089], -0.136, telephone)
+    at([0.081, 0.951, -0.065], -0.136, telephone)
     at([0.122, 1.906, -0.106], 0, stoppedClock)
     // Change, account chits and a pencil sitting against the edge of the counter.
     for (let j = 0; j < 7; j++) {

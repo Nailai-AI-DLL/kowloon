@@ -4,6 +4,17 @@ import { nightTakes } from './night-text'
 export const takes = {
   ...nightTakes,
   ...barberTakes,
+  windowAsk: {
+    kind: 'story',
+    duration: 1.572,
+    lines: [
+      '你望乜嘢呀？',
+      'What are you staring at?',
+      '你看什么呀？',
+      '何見てんの？',
+      '뭘 그렇게 쳐다봐요?',
+    ],
+  },
   oldAsk: {
     kind: 'story',
     duration: 3.038,

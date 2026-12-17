@@ -1,6 +1,6 @@
 import fs from 'node:fs'
 import sharp from 'sharp'
-const dir = 'releases/01-R9.5/',
+const dir = 'releases/01-R12/',
   data = dir + 'comparison/'
 const names = {
   meters: '電錶牆腳',
@@ -127,11 +127,11 @@ const summary = metrics
   .join('')
 fs.writeFileSync(
   dir + 'Compare.html',
-  `<!doctype html><html lang="zh-Hant"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>龍津路 · 01-R9.5</title>
+  `<!doctype html><html lang="zh-Hant"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>龍津路 · 01-R12</title>
 <style>
 body{margin:28px auto;padding:0 4%;max-width:1200px;background:#101716;color:#cfcec0;font:15px/1.65 system-ui}h1,h2{color:#faf2d9;font-family:serif;margin:10px 0}small{color:#e7a571;letter-spacing:.18em}button{font:inherit;background:#202c29;border:none;color:inherit;padding:6px 12px;margin:2px;cursor:pointer}button.on,tr.on{background:#67412b;color:white}
 figure{margin:15px 0;position:relative;aspect-ratio:16/9;--cut:50%}img,input{width:100%;height:100%;position:absolute;inset:0;margin:0}#old{clip-path:inset(0 calc(100% - var(--cut)) 0 0)}input{opacity:0;cursor:ew-resize}i{position:absolute;left:var(--cut);height:100%;border-left:2px solid ivory}i:after{content:'↔';position:absolute;top:48%;left:-18px;background:ivory;color:black;border-radius:50%;width:34px;text-align:center;font-size:20px}b{position:absolute;top:10px;left:10px;background:#111b;padding:3px 12px}figure:has(input:focus-visible){outline:2px solid #efb385}b+b{left:auto;right:10px}section{display:flex;flex-wrap:wrap;gap:20px;justify-content:space-between}strong{display:block;color:#efb385;font-size:20px}table{width:100%;white-space:nowrap;text-align:right;border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{padding:7px;border-bottom:1px solid #354340}td:first-child,th:first-child{text-align:left}
-</style><small>KOWLOON　/　01-R9.5</small><h1>光與塵　精修前後</h1>選擇鏡位，左右拖曳分界線。可切換手電筒或單看一個版本。<nav>${tabs}</nav><button id="lamp" aria-pressed="true" style="color:#f3c495;border:1px solid #835e39;margin-top:12px">手電筒　開</button> <span id="angle"></span><figure><img id=newer alt=精修後><img id=old alt=精修前><b>01-R9</b><b>01-R9.5</b><i></i><input type=range aria-label=精修前佔比></figure><button data-cut="100">只看 01-R9</button><button data-cut="50">左右比較</button><button data-cut="0">只看 01-R9.5</button>
+</style><small>KOWLOON　/　01-R12</small><h1>有人住過　精修前後</h1>選擇鏡位，左右拖曳分界線。可切換手電筒或單看一個版本。<nav>${tabs}</nav><button id="lamp" aria-pressed="true" style="color:#f3c495;border:1px solid #835e39;margin-top:12px">手電筒　開</button> <span id="angle"></span><figure><img id=newer alt=精修後><img id=old alt=精修前><b>01-R9.5</b><b>01-R12</b><i></i><input type=range aria-label=精修前佔比></figure><button data-cut="100">只看 01-R9.5</button><button data-cut="50">左右比較</button><button data-cut="0">只看 01-R12</button>
 <h2>28 個鏡位 × 手電筒開關</h2><section>${summary}</section>
 <p>${sets[0].gpu} · ${sets[0].w} × ${sets[0].h} · Chrome<br>固定鏡位、視角 68°、時間 3 秒。每個條件共測 ${sets[0].results[0].times.length} 次，分 ${sets[0].rounds || 1} 輪，每輪先預熱兩次。上方為 56 組平均，耗時採全部樣本中位數。第 95 百分位耗時為 ${p95.join(' → ')} ms。同步讀回一個像素，包含等待 GPU 的時間，不代表遊玩 FPS。全幀計入反射、陰影、透射與後處理。</p>
 <p>共用貼圖估算 ${sets.map(s => s.memory.toFixed(1)).join(' → ')} MiB，按 RGBA8 與 mipmaps 估計，未計渲染目標與其他記憶體。桌面參考上限為主畫面 45 萬、全幀 120 萬三角形、250 次呼叫、384 MiB。最高繪製呼叫 ${sets.map(s => Math.max(...s.results.map(r => r.calls))).join(' → ')} 次。</p>
@@ -139,7 +139,7 @@ figure{margin:15px 0;position:relative;aspect-ratio:16/9;--cut:50%}img,input{wid
 <script>const pics=${JSON.stringify(pics)};let current,lit=true;const lamp=document.getElementById('lamp');lamp.onclick=()=>{lit=!lit;lamp.setAttribute('aria-pressed',String(lit));lamp.textContent=lit?'手電筒　開':'手電筒　關';show(current)};function show(id){current=id;const key=id+(lit?'-lit':'');document.querySelector('#angle').textContent=${JSON.stringify(names)}[id];document.querySelector('#old').src=pics[key][0];document.querySelector('#newer').src=pics[key][1];document.querySelectorAll('button,tr').forEach(n=>n.classList.toggle('on',(n.dataset.id||n.dataset.key)===id))}document.querySelectorAll('[data-cut]').forEach(b=>b.onclick=()=>{const r=document.querySelector('input');r.value=b.dataset.cut;r.dispatchEvent(new Event('input'))});document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.id));document.querySelector('input').oninput=e=>{const v=+e.target.value;document.querySelector('figure').style.setProperty('--cut',v+'%');document.querySelector('b').hidden=v<12;document.querySelector('b+b').hidden=v>88;document.querySelector('i').hidden=v===0||v===100};show('entry')</script></html>`,
 )
 const layers = []
-for (const [i, k] of ['entry-lit', 'market', 'exit-lit'].entries())
+for (const [i, k] of ['shop', 'drain-lit', 'counter-lit'].entries())
   for (const [j, v] of versions.entries())
     layers.push({ input: await sharp(jpg(k, v)).resize(720).png().toBuffer(), top: i * 413, left: j * 728 })
 await sharp({ create: { width: 1448, height: 1231, channels: 3, background: '#101716' } })

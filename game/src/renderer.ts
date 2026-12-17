@@ -1,3 +1,4 @@
+import { Vermin } from './vermin'
 import { inflate } from './decode'
 import { Optics } from './optics'
 import { Slosh } from './slosh'
@@ -18,6 +19,7 @@ import { vertex, fragment, finish, fullscreenVertex } from './surfaces'
 import type { Layout } from './level'
 
 const photos = new Set([
+  'sundries',
   'rooms',
   'blessings',
   'ming',
@@ -64,6 +66,7 @@ export class AlleyRenderer {
   market: MarketRender
   gl: T.WebGLRenderer
   scene = new T.Scene()
+  vermin = new Vermin()
   eye = new T.PerspectiveCamera(68, 1, 0.035, 340)
   reflection = new T.PerspectiveCamera()
   flash = new T.PerspectiveCamera(55, 1, 0.056, 13)
@@ -99,6 +102,7 @@ export class AlleyRenderer {
   }
   optics = new Optics()
   private common = {
+    uWatch: { value: 0 },
     uStep: { value: new T.Vector4(0, 0, -10, 0) },
     uProbe: { value: [new T.Vector3(), new T.Vector3()] },
     uEffects: { value: this.optics.effects },
@@ -257,8 +261,14 @@ export class AlleyRenderer {
       geometry,
       pool(paths, mobile ? 7 : 10, async path => {
         const tex = await loadAsset(prefix + path + '.webp', url => loader.loadAsync(url))
-        // Preserve base colour and lettering. Pack only high resolution normal/roughness maps down.
-        const limit = path.endsWith('-nr') ? 768 : 0
+        // Keep shop lettering intact and cap distant scenery and packed normals.
+        const limit = path.endsWith('-nr')
+          ? 640
+          : path === 'photographs/ming'
+            ? 1536
+            : /^photographs\/(flats|roadend)$/.test(path)
+              ? 1024
+              : 0
         if (limit && tex.image.width > limit) {
           const buf = document.createElement('canvas')
           buf.width = limit
@@ -487,6 +497,7 @@ export class AlleyRenderer {
     const step = u.uStep.value
     const travel = Math.hypot(step.x - pos.x, step.y - pos.z)
     if (travel > 0.53) step.set(pos.x, pos.z, travel > 1.4 ? time - 5 : time, 0)
+    u.uWatch.value = this.market.street.watch
     this.market.update(time, light, d)
     const hall = this.landing.pose
     this.slosh.update(time, pos.x, pos.z, eye.rotation.y, hall.bucket === 'carried', bway.gust, bway.guest)
@@ -583,6 +594,7 @@ export class AlleyRenderer {
       for (const b of this.batches)
         if (
           [
+            'sundries',
             'rooms',
             'blessings',
             'paper',
@@ -596,7 +608,9 @@ export class AlleyRenderer {
             'flats',
             'shelves',
             'crt',
-          ].includes(b.material)
+          ].includes(b.material) ||
+          (b.motion && ['fixedHooks', 'spare', 'needle', 'lever', 'string', 'fan'].includes(b.motion)) ||
+          (b.motion?.startsWith('hang') && b.material === 'metal')
         )
           b.mesh.visible = false
       scene.overrideMaterial = this.depthMaterial
@@ -614,6 +628,11 @@ export class AlleyRenderer {
       // Keep only objects above the water in the reflection pass.
       for (const b of this.batches)
         if (
+          (b.zone < 6 &&
+            (['sundries', 'blessings', 'paper'].includes(b.material) ||
+              b.motion === 'fan' ||
+              (b.motion?.startsWith('hang') && b.material === 'metal'))) ||
+          (b.motion && ['fixedHooks', 'spare', 'needle', 'lever', 'string'].includes(b.motion)) ||
           b.material === 'wet' ||
           b.material === 'asphalt' ||
           b.material === 'floor' ||
@@ -632,7 +651,20 @@ export class AlleyRenderer {
       this.scene.background = this.backdrop.copy(this.sky).lerp(this.unlit, stairs)
       showZones()
       this.trim(eye)
-      this.market.transmit(gl, scene, eye)
+      // Small decals and moving hardware are subpixel behind the ribbed PVC and running tap.
+      if (d > 9 && d < 28) {
+        for (const b of this.batches)
+          if (
+            b.zone < 6 &&
+            (['sundries', 'paper', 'blessings'].includes(b.material) ||
+              ['fan', 'lever', 'string', 'needle', 'fixedHooks', 'spare'].includes(b.motion ?? '') ||
+              (b.motion?.startsWith('hang') && b.material === 'metal'))
+          )
+            b.mesh.visible = false
+        this.market.transmit(gl, scene, eye, time)
+        showZones()
+        this.trim(eye)
+      } else this.market.transmit(gl, scene, eye, time)
     } else {
       this.scene.background = this.interiors
       this.trim(eye)
@@ -662,7 +694,11 @@ export class AlleyRenderer {
       this.quality > 1 && !u.uLens.value && !bway.supper && !this.reducedFlicker,
     )
     gl.setRenderTarget(this.color)
+    if (!this.vermin.mesh.parent) scene.add(this.vermin.mesh)
+    if (d < 30) this.vermin.update(eye, time, light)
     gl.render(scene, eye)
+    this.vermin.mesh.visible = false
+    this.market.lastWorker(gl, eye, time)
     if (bway.supper) this.dinner.drawHand(gl, eye)
     else this.loft.drawHand(gl, eye, power.sewing)
     u.uScreen.value = this.optics.end(gl, eye, this.color)

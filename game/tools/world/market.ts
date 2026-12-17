@@ -1,3 +1,4 @@
+import { shutdown } from './remnants'
 import { stock, hangCut, displayCuts } from './cuts'
 import { raised } from './raised'
 import { butcherDetail } from './patina'
@@ -335,19 +336,21 @@ function pendant(id: 'bigLamp' | 'littleLamp', len: number, width: number) {
 function sundries() {
   // Spare S hooks, a folded bundle of dried tying grass and rolled tray rims.
   for (const x of [-0.81, 0.707, 0.746]) {
-    wire(
-      polished,
-      [
-        [x + 0.022, railY - 0.017, railZ],
-        [x, railY + 0.028, railZ],
-        [x - 0.03, railY - 0.008, railZ],
-        [x + 0.026, railY - 0.12, railZ + 0.013],
-        [x, railY - 0.164, railZ + 0.014],
-        [x - 0.046, railY - 0.134, railZ + 0.014],
-        [x - 0.039, railY - 0.097, railZ + 0.01],
-      ],
-      0.0045,
-      19,
+    moving(x === -0.81 ? 'spare' : 'fixedHooks', () =>
+      wire(
+        polished,
+        [
+          [x + 0.022, railY - 0.017, railZ],
+          [x, railY + 0.028, railZ],
+          [x - 0.03, railY - 0.008, railZ],
+          [x + 0.026, railY - 0.12, railZ + 0.013],
+          [x, railY - 0.164, railZ + 0.014],
+          [x - 0.046, railY - 0.134, railZ + 0.014],
+          [x - 0.039, railY - 0.097, railZ + 0.01],
+        ],
+        0.0045,
+        19,
+      ),
     )
   }
   for (let i = 0; i < 17; i++) {
@@ -429,6 +432,7 @@ function counter() {
   detail(871, () => {
     displayCuts()
     sundries()
+    shutdown()
   })
   // Mechanical scales, glazed enamel case with brass bezel.
   at(wing.scale, 0, () => {

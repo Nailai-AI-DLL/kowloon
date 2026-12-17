@@ -1,17 +1,17 @@
-// Run once per checkout. Save the original checkout in .cache/r95/base before editing.
+// Run once per checkout. Save the original checkout in .cache/r12/base before editing.
 import { createServer } from 'vite'
 import { chromium } from 'playwright'
 import fs from 'node:fs'
 import path from 'node:path'
 import sharp from 'sharp'
 const key = process.argv[2] || 'after'
-const out = 'releases/01-R9.5/comparison/'
+const out = 'releases/01-R12/comparison/'
 fs.mkdirSync(out, { recursive: true })
-const root = path.resolve(key.startsWith('before') ? '.cache/r95/base' : '.')
+const root = path.resolve(key.startsWith('before') ? '.cache/r12/base' : '.')
 const server = await createServer({
   root,
   configFile: false,
-  cacheDir: path.resolve('.cache/r95/vite' + key),
+  cacheDir: path.resolve('.cache/r12/vite' + key),
   server: { port: 5266, host: '127.0.0.1', watch: null, hmr: false, fs: { allow: [process.cwd()] } },
 })
 await server.listen()
@@ -128,7 +128,7 @@ try {
         fs.writeFileSync(f, Buffer.from(img, 'base64'))
         await sharp(f)
           .resize(400)
-          .toFile('.cache/r95/' + key + row.id + (power ? '-lit' : '') + '.jpg')
+          .toFile('.cache/r12/' + key + row.id + (power ? '-lit' : '') + '.jpg')
       }
       console.log(row.id, power, row.triangles, row.calls, row.times[0])
       result.results.push(row)

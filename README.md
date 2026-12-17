@@ -16,6 +16,12 @@ The game pairs **Three.js and WebGL 2** with spatial sound in **Web Audio**. Lis
 
 **Development** · I use OpenAI Codex to develop and test the game, then review scenes through playtesting and feedback from Hong Kong players. The [credits](./credits.txt) document the use of OpenAI image generation and Fish Audio.
 
+## 01-R12《有人住過》 · Signs of Life
+
+Look across the lane from Tak Kee Store. Stay a moment, then listen on the way past the butcher’s stall.
+
+德記的賒數簿、住戶窗後的人影與收檔後的聲響，為龍津路添上新的生活痕跡。
+
 ## 01-R9.5《光與塵》 · Light and Dust
 
 Walk down Lung Chun Road with the flashlight off, then switch it on by the butcher’s stall. Watch the red light spill across the tiles and the reflections break underfoot. Try Bodycam in Settings or press **P** during play to save a clean screenshot.

@@ -111,7 +111,7 @@ void main(){
 `
 
 export const fragment = /* glsl */ `
-#ifdef GLASS
+#if defined(GLASS) || defined(ROOM_WINDOW)
 ${residentGLSL}
 #endif
 uniform sampler2D uProgramme;
@@ -129,6 +129,7 @@ uniform vec2 uSize;
 uniform float uTime,uLamp,uFlicker,uTv,uChannel,uVisitor,uCut,uBumpScale;
 uniform mat4 uBeamMatrix;
 uniform vec3 uFlash;
+uniform float uWatch;
 uniform vec4 uStep;
 uniform vec2 uEffects;
 uniform vec3 uProbe[2];
@@ -214,6 +215,13 @@ void main(){
      // The lower right tile is the end-grain block. Keep it out of the fat response.
      bool fresh=vMap.x<.51||vMap.y>.496;
      float marbling=smoothstep(.115,.52,diff.g);
+     if(!fresh){
+       vec2 grain=p.xz-vec2(.52,-15.982);
+       float cut=pow(abs(sin(grain.x*273.+grain.y*54.+sin(grain.y*11.))),18.);
+       float nick=pow(abs(sin(grain.x*84.-grain.y*199.)),22.);
+       float cavity=1.-smoothstep(.058,.268,length(grain));
+       albedo*=1.-cavity*(.32+.31*cut+.24*nick);
+     }
      if(fresh){
        albedo*=mix(vec3(.49,.68,.68),vec3(.44,.64,.6),marbling);
        albedo=mix(albedo,vec3(.47,.31,.24),.14*marbling);
@@ -308,6 +316,18 @@ void main(){
         vec2 micro=texture2D(uBump,stainUV*3.+vec2(0.,uTime*.014)).rg-.5;
         slopes=mix(slopes*2.17,slopes*.18,water)+ripples*.116+micro*.138;
         texOffset=(slopes+micro*.27)*.213;
+        // Gutter silt follows the kerb. The walking line is scuffed clear.
+        float margin=abs(p.x)-(p.z< -13.044&&p.z> -22.044?2.47:p.z< -26.?1.33:.83);
+        float fleck=texture2D(uGrime,p.xz*vec2(3.1,1.64)).r;
+        float silt=smoothstep(-.57,.034,margin+h*.41+.27*fleck)*smoothstep(.06,.32,fleck+h*.54);
+        float grit=smoothstep(.215,.33,h+fleck*.23);
+        water*=1.-.77*silt;
+        albedo*=mix(vec3(1.),vec3(.62,.39,.21),silt);
+        albedo+=vec3(.032,.016,.006)*grit*silt;
+        vec2 shoeUV=vec2(p.x+.18*sin(p.z*1.21)+.105*sign(sin(p.z*5.6)),mod(p.z+.18,.561)-.28);
+        float trackMark=(1.-smoothstep(.76,1.,length(shoeUV*vec2(17.,7.4))))*step(.21,fract(p.z*52.))*smoothstep(.145,.38,fleck)*smoothstep(-12.,-10.,p.z)*(1.-smoothstep(-6.,-4.,p.z));
+        albedo*=1.-trackMark*.63;
+        water*=1.-.53*trackMark;
         rough=mix(.528,.119,water);
         albedo*=vec3(1.8,2.27,2.676)*mix(1.76,.716,water)*clamp(h*2.63+.451,.29,1.42);
         #endif
@@ -373,7 +393,13 @@ void main(){
       float band=1.-smoothstep(.07,.4,p.y-.22*(streaks+.4*grime));
       float runoff=smoothstep(.18,.6,streaks)*(1.-smoothstep(.23,2.13,p.y));
       albedo*=mix(vec3(1.),vec3(.56,.67,.55),band);
-      albedo*=1.-.24*runoff;
+      // Rust trails underneath pipe joints, patchy contact dirt and scuffed lime.
+      float grain=texture2D(uGrime,coord*vec2(6.8,1.38)).r;
+      float tide=1.-smoothstep(.08,.71,p.y-.69*streaks-.26*grain);
+      float line=smoothstep(.248,.42,grain+.38*streaks)*smoothstep(.14,.31,grime);
+      albedo*=mix(vec3(1.),vec3(.59,.323,.167),line*(.22+.72*tide));
+      albedo*=1.-.44*runoff-.16*tide;
+      albedo+=vec3(.051,.038,.023)*smoothstep(.33,.52,grain)*tide;
       rough=mix(rough,.22,.45*band);
     }
   #endif
@@ -403,6 +429,26 @@ void main(){
   float emission=vTint.w;
   #ifdef ROOM_WINDOW
     irradiance*=.28;
+    vec2 pane=fract(vMap*vec2(4.,2.));
+    float phase=uTime+.73*floor(vMap.x*4.)+7.*floor(vMap.y*2.);
+    bool focus=p.x>1.18&&p.x<1.23&&abs(p.z+3.023)<.59;
+    float age=focus?uWatch:0.;
+    float shut=smoothstep(4.2,4.57,age);
+    float approach=smoothstep(.4,2.15,age);
+    float walkBy=mod(phase,37.);
+    float person=resident(vec2((pane.x-.51)*1.14+(age>0. ? .75*(1.-approach) : 2.-walkBy*.85),p.y-.114),1.,age>0.?-1.:phase*.78,.013);
+    float grab=smoothstep(3.72,4.23,age);
+    vec2 arm=vec2(pane.x-.51-.22*grab,pane.y-.43-.084*grab);
+    arm.y-=.46*arm.x;
+    float reach=(1.-smoothstep(.036,.061,abs(arm.y)))*step(-.16,arm.x)*step(arm.x,.23)*grab;
+    person=max(person,reach*.74);
+    float edge=.108+.042*sin(6.*pane.y+phase*.71)*(1.-step(.001,age));
+    float fold=1.-smoothstep(.0,.019,pane.x-edge-shut);
+    vec3 fabric=vec3(.115,.052,.028)*(.67+.33*sin(pane.x*98.+.39*sin(phase*.7)));
+    albedo=mix(albedo*(1.-person),fabric,fold);
+    emission*=mix(1.,.38,fold);
+    emission*=1.+.072*sin(phase*4.1)*cos(phase*2.3);
+    if(!focus) emission*=1.-.91*smoothstep(23.,23.4,walkBy)*(1.-smoothstep(27.,27.8,walkBy));
   #endif
   #ifdef PENDANT
     emission*=uCircuit;

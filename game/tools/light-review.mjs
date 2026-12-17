@@ -71,8 +71,8 @@ try {
     )
     .join('')
   fs.writeFileSync(
-    'releases/01-R9.5/Lighting.html',
-    `<!doctype html><meta charset=utf-8><meta name="viewport" content="width=device-width, initial-scale=1"><title>光與塵 · 畫質實驗</title><style>body{background:#101614;color:#ddd;font:16px/1.7 sans-serif;margin:4vw}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,500px),1fr));gap:2vw}h2{color:#eca;margin-bottom:0}img{display:block;margin-top:10px;width:100%}</style><h1>光與塵　/　畫質實驗</h1>龍津路入口，手電筒開啟。每項預熱 6 幀，再同步讀回 24 幀取中位數。移動測試每幀水平轉動 0.002 弧度，圖為最後一幀。低、中為降解析度，電影模式在固定鏡頭累積歷史幀。保留原版烘焙照明和空氣粒子。<main>${cards}</main>`,
+    'releases/01-R12/Lighting.html',
+    `<!doctype html><meta charset=utf-8><meta name="viewport" content="width=device-width, initial-scale=1"><title>有人住過 · 畫質實驗</title><style>body{background:#101614;color:#ddd;font:16px/1.7 sans-serif;margin:4vw}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,500px),1fr));gap:2vw}h2{color:#eca;margin-bottom:0}img{display:block;margin-top:10px;width:100%}</style><h1>有人住過　/　畫質實驗</h1>龍津路入口，手電筒開啟。每項預熱 6 幀，再同步讀回 24 幀取中位數。移動測試每幀水平轉動 0.002 弧度，圖為最後一幀。低、中為降解析度，電影模式在固定鏡頭累積歷史幀。保留原版烘焙照明和空氣粒子。<main>${cards}</main>`,
   )
 } finally {
   await b.close()
