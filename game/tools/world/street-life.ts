@@ -1,3 +1,4 @@
+import { label } from './neighbourhood'
 /**
  * Small evidence of recently occupied rooms at street level. Build last:
  * everything rests on an existing shelf, kerb or no-walk footprint.
@@ -217,12 +218,7 @@ function grocer() {
         const a = 0.188 + rand(0.004, 0.044)
         at([x, h, z], rand(-0.079, 0.079), () => {
           box(k % 2 ? ivory : rouge, [0, a / 2, 0], 0.146, a, 0.14)
-          panel(
-            print('shelves', 0.079, [0.012 + 0.088 * k, 0.705 + row * 0.045, 0.079, 0.092]),
-            [0, a / 2, 0.072],
-            0.146,
-            a,
-          )
+          panel(label(6 * row + k), [0, a / 2, 0.072], 0.146, a)
         })
       }
     }
@@ -820,8 +816,9 @@ export function offerings(p: XYZ) {
     // A folded red paper liner, a pair of tangerines and three wine cups.
     box(rouge, [0, 0.931, 0.114], 0.429, 0.012, 0.221)
     for (const s of sides) {
-      rod(ivory, [0.147 * s, 0.938, 0.117], [0.147 * s, 0.952, 0.117], 0.055, 0.061, 17)
-      oval(plain(0xed8618, 0.49), [0.147 * s, 0.989, 0.117], 0.089, 0.078, 0.086, 11)
+      rod(ivory, [0.147 * s, 0.938, 0.117], [0.147 * s, 0.952, 0.117], 0.055, 0.061, 21)
+      rod(plain(0x285089), [0.147 * s, 0.95, 0.117], [0.147 * s, 0.953, 0.117], 0.061, 0.061, 21, false)
+      oval(plain(0xed8618, 0.49), [0.147 * s, 0.989, 0.117], 0.089, 0.078, 0.086, 19)
       rod(plain(0x5b6940), [0.147 * s, 1.025, 0.117], [0.151 * s, 1.034, 0.119], 0.004, 0.003, 6)
       at([0.151 * s, 1.03, 0.119], s * 0.662, () => leaves([0, 0, 0], 0x80923d, 0.062, 0.019, 1.19))
     }
@@ -841,7 +838,8 @@ export function offerings(p: XYZ) {
         13,
       )
       rod(tea, [x, 0.952, 0.164], [x, 0.963, 0.164], 0.017, 0.019, 13)
-      rod(rouge, [x, 0.968, 0.164], [x, 0.97, 0.164], 0.022, 0.022, 13, false)
+      rod(rouge, [x, 0.968, 0.164], [x, 0.97, 0.164], 0.022, 0.022, 18, false)
+      rod(plain(0x295189), [x, 0.958, 0.164], [x, 0.96, 0.164], 0.0207, 0.0209, 17, false)
     }
   })
 }

@@ -1,17 +1,17 @@
-// Run once per checkout. Save the original checkout in .cache/r12/base before editing.
+// Run once per checkout. Save the original checkout in .cache/r16/base before editing.
 import { createServer } from 'vite'
 import { chromium } from 'playwright'
 import fs from 'node:fs'
 import path from 'node:path'
 import sharp from 'sharp'
 const key = process.argv[2] || 'after'
-const out = 'releases/01-R12/comparison/'
+const out = 'releases/01-R16/comparison/'
 fs.mkdirSync(out, { recursive: true })
-const root = path.resolve(key.startsWith('before') ? '.cache/r12/base' : '.')
+const root = path.resolve(key.startsWith('before') ? '.cache/r16/base' : '.')
 const server = await createServer({
   root,
   configFile: false,
-  cacheDir: path.resolve('.cache/r12/vite' + key),
+  cacheDir: path.resolve('.cache/r16/vite' + key),
   server: { port: 5266, host: '127.0.0.1', watch: null, hmr: false, fs: { allow: [process.cwd()] } },
 })
 await server.listen()
@@ -88,6 +88,12 @@ try {
   })
   console.log(result)
   const shots = [
+    ['spirit', -0.19, -0.589, 1.57, -0.18, 0.63],
+    ['offer', -0.48, -0.54, 1.62, -0.81],
+    ['boxes', -0.2, 0.05, 1.24, -0.41],
+    ['ledger', -0.5, -4, 1.57, -0.8],
+    ['goods', -0.54, -3.42, 1.75, -0.32],
+    ['ash', 0.31, -12.52, -1.57, -0.15, 0.46],
     ['meters', 0.04, -4.64, -1.57, -0.42],
     ['pipes', 0.19, -6.38, 1.57, -0.4],
     ['drain', -0.19, -8.28, 1.87, -1.09],
@@ -128,7 +134,7 @@ try {
         fs.writeFileSync(f, Buffer.from(img, 'base64'))
         await sharp(f)
           .resize(400)
-          .toFile('.cache/r12/' + key + row.id + (power ? '-lit' : '') + '.jpg')
+          .toFile('.cache/r16/' + key + row.id + (power ? '-lit' : '') + '.jpg')
       }
       console.log(row.id, power, row.triangles, row.calls, row.times[0])
       result.results.push(row)

@@ -16,6 +16,12 @@ The game pairs **Three.js and WebGL 2** with spatial sound in **Web Audio**. Lis
 
 **Development** · I use OpenAI Codex to develop and test the game, then review scenes through playtesting and feedback from Hong Kong players. The [credits](./credits.txt) document the use of OpenAI image generation and Fish Audio.
 
+## 01-R16《日久失修》 · Worn by Time
+
+Look for the brass incense burner by the entrance, the faded labels at Tak Kee Store and the old repairs around the pipes.
+
+第一章精修門口土地財神、士多包裝、牆面修補與巷道雜物。走近渠口，留意腳邊的空罐。
+
 ## 01-R12《有人住過》 · Signs of Life
 
 Look across the lane from Tak Kee Store. Stay a moment, then listen on the way past the butcher’s stall.

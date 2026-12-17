@@ -4,14 +4,14 @@ import path from 'node:path'
 import { chromium } from 'playwright'
 import fs from 'node:fs'
 const b = await chromium.launch({ channel: 'chrome' })
-const dir = 'releases/01-R12/'
+const dir = 'releases/01-R16/'
 const data = []
 try {
   for (const id of ['before', 'after']) {
     const server = await createServer({
-      root: path.resolve(id === 'before' ? '.cache/r12/base' : '.'),
+      root: path.resolve(id === 'before' ? '.cache/r16/base' : '.'),
       configFile: false,
-      cacheDir: path.resolve('.cache/r12/vite' + id),
+      cacheDir: path.resolve('.cache/r16/vite' + id),
       server: { port: 5297, host: '127.0.0.1', hmr: false, watch: null, fs: { allow: [process.cwd()] } },
       plugins: [
         {
@@ -92,7 +92,7 @@ try {
           .map(
             (set, j) =>
               '<div>' +
-              (j ? '01-R12' : '01-R9.5') +
+              (j ? '01-R16' : '01-R12') +
               '　' +
               set[i].ms +
               ' ms　/　' +

@@ -1,3 +1,5 @@
+import { detail } from './geometry'
+import { tile, cartonTrim, trimShrine, repair } from './neighbourhood'
 import { raised } from './raised'
 import {
   at,
@@ -153,6 +155,7 @@ export function valve(p: XYZ, r = 0.077) {
 export function downpipe(x: number, z = 0.09, r = 0.061, m = drain, h = 3.56, y = 0) {
   rod(m, [x, y, z], [x, y + h, z], r)
   for (let q = y + 0.24; q < y + h - 0.2; q += rand(1.14, 1.93)) {
+    if (q < 1.95) repair(x, q, r * 4.5, r * 2.87)
     rod(m, [x, q - 0.044, z], [x, q + 0.044, z], r * 1.19)
     rod(iron, [x, q - 0.01, z], [x, q + 0.017, z], r * 1.26)
     box(steel, [x, q, z * 0.45], r * 2.97, 0.045, z * 0.94)
@@ -175,6 +178,7 @@ export function waterSet(x: number, y: number) {
   })
 }
 export function fusebox(x: number, y: number, w = 0.35, h = 0.45, z = 0.09) {
+  repair(x, y, w + 0.12, h + 0.116)
   box(iron, [x, y, z], w, h, z * 2)
   box(verdigris, [x, y, z * 2], w * 0.94, h * 0.96, 0.015)
   box(black, [x, y + 0.038, z * 2 + 0.015], w * 0.63, h * 0.48, 0.022)
@@ -280,7 +284,8 @@ export function crate(p: XYZ, w = 0.44, h = 0.28, m = plain(0xae281d, 0.31)) {
 }
 export function carton(p: XYZ, w = 0.47, h = 0.32, d = 0.34) {
   at(p, rand(-0.13, 0.13), () => {
-    box(mat('cement', 0xb18450, 1), [0, h * 0.5, 0], w, h, d)
+    cartonTrim(w, h, d)
+    box(mat('wood', 0xc49a66, 0.42), [0, h * 0.5, 0], w, h, d)
     sign('carton', [0, h * 0.54, d / 2 + 0.002], w * 0.83, h * 0.71)
     box(plain(0x8f623b, 0.43), [0, h + 0.002, 0], 0.057, 0.004, d)
   })
@@ -289,20 +294,22 @@ export function shrine(p: XYZ) {
   at(p, 0, () => {
     box(pine, [0, 0.45, 0], 0.492, 0.892, 0.122)
     box(scarlet, [0, 0.42, 0.049], 0.441, 0.763, 0.024)
-    sign('god', [0, 0.45, 0.065], 0.356, 0.669, 0.54)
+    panel(tile(768, 0, 256, 512, 0.36), [0, 0.469, 0.066], 0.369, 0.682)
+    trimShrine(p[0] * 1453)
     for (let s of sides) {
       box(scarlet, [s * 0.235, 0.43, 0.142], 0.029, 0.87, 0.241)
       rod(brass, [s * 0.167, 0.038, 0.18], [s * 0.167, 0.19, 0.18], 0.034, 0.019)
-      oval(lit(0xff3107, 6), [s * 0.167, 0.234, 0.18], 0.068, 0.094, 0.068)
+      oval(lit(0xf52b08, 3.6), [s * 0.167, 0.234, 0.18], 0.068, 0.094, 0.068)
     }
-    box(scarlet, [0, 0.899, 0.12], 0.565, 0.05, 0.34)
+    box(plain(0x872418, 0.44), [0, 0.899, 0.12], 0.565, 0.05, 0.34)
     box(pine, [0, 0.043, 0.135], 0.515, 0.08, 0.346)
-    rod(brass, [0, 0.085, 0.235], [0, 0.147, 0.235], 0.068, 0.092)
+    rod(plain(0x543420), [0, 0.096, 0.218], [0, 0.128, 0.218], 0.042, 0.058)
     for (let i = 0; i < 8; i++) {
       const x = rand(-0.039, 0.039),
         z = rand(0.204, 0.255),
         b = rand(0.23, 0.44)
-      rod(scarlet, [x, 0.124, z], [x * 1.27, b, z], 0.0021)
+      rod(plain(0x613010), [x, 0.149, z], [x * 1.27, b, z], 0.0021)
+      detail(i, () => rod(plain(0xaaa090), [x * 1.27, b - 0.028, z], [x * 1.27, b, z], 0.0023))
       oval(lit(0xff490f, 3), [x * 1.27, b, z], 0.005, 0.011, 0.005, 5)
     }
     light([0, 0.3, 0.258], 0xff330a, 0.44, [0.32, 0.12, 0.08], 1.7)

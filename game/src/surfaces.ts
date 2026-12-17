@@ -25,6 +25,20 @@ varying vec4 vBaked,vTint;
 varying vec2 vAtlas,vMap;
 void main(){
   vWorld=(modelMatrix*vec4(position,1.)).xyz;
+  #if defined(FILM) || defined(LITTER) || defined(WARES)
+    if(position.y<.49 && position.z>-29. && position.z<0.){
+      float wake=1.-smoothstep(.42,1.37,length(position.xz-cameraPosition.xz));
+      #ifdef FILM
+        if(tint.r<.17)vWorld.x+=.012*wake*sin(16.*uTime+position.z*3.)*smoothstep(.06,.28,position.y);
+      #else
+        vWorld.y+=wake*.009*(.5+.5*sin(uTime*7.2+position.z*13.))*smoothstep(.01,.06,position.y);
+      #endif
+    }
+    #ifdef WARES
+      if(abs(position.z+4.06)<.105&&position.x<-.78&&position.y>.96&&position.y<1.01)
+        vWorld.y+=.003*sin(uTime*4.2+position.x*18.)*smoothstep(.75,.97,uv.y);
+    #endif
+  #endif
   vN=mat3(modelMatrix)*normal;
   if(uHaunt.z>0.&&abs(position.x)<.59&&position.z>-47.444&&position.z<-47.321&&position.y<4.13)
     vWorld.x-=uHaunt.z*.05*(position.x+.59)/1.18;
@@ -362,7 +376,8 @@ void main(){
     #endif
   #endif
   #ifdef WEATHER
-    vec2 coord=vec2((p.x+p.z*.962)*.45,p.y*.38);
+    // Project in the plane of the dominant face, including tabletops and ledges.
+    vec2 coord=(abs(gn.y)>.68?p.xz:(abs(gn.x)>abs(gn.z)?p.zy:p.xy))*vec2(.45,.38);
     float grime=texture2D(uGrime,coord+vec2(.25,-.44)).r;
     float streaks=texture2D(uGrime,coord*vec2(1.62,.29)).r;
     float damp=sat(1.-p.y*.61);
@@ -374,6 +389,13 @@ void main(){
         // Narrow mineral trails below service joints. Break up the wet edge with the existing plaster sample.
         float leak=min(abs(p.z+6.755),min(abs(p.z+4.838),abs(p.z+12.30)));
         float vein=1.-smoothstep(.018,.172,leak+.12*(grime-.26));
+        float scars=smoothstep(.22,.48,grime+.34*streaks);
+        float edge=abs(p.y-.93-.055*streaks);
+        if(abs(gn.y)<.42){
+          albedo*=mix(vec3(1.),vec3(.68,.79,.68),scars*(1.-smoothstep(.0,.085,edge)));
+          float smoke=length((p.zy-vec2(-.589,1.12))*vec2(4.6,2.3));
+          if(p.x<-.94)albedo*=1.-.52*(1.-smoothstep(.14,1.,smoke))*scars;
+        }
         float seep=vein*smoothstep(.075,.31,streaks)*(1.-smoothstep(1.18,1.78,p.y));
         float algae=smoothstep(.19,.39,streaks+.39*grime)*(1.-smoothstep(.068,.32+.42*vein,p.y));
         albedo*=mix(vec3(1.),vec3(.33,.46,.24),max(seep*.83,algae));
@@ -416,6 +438,12 @@ void main(){
     // Keep the baked room exposure behind the real iron grille.
     albedo*=vec3(.86,.91,.87);
     rough=.38;
+  #endif
+  #ifdef WARES
+    float paper=step(.75,vMap.x)*step(vMap.y,.5);
+    float crease=sin(vMap.x*287.+sin(vMap.y*56.)*2.);
+    rough=mix(.36+.1*crease,.79,paper);
+    if(vMap.x<.75&&vMap.y<.38)albedo*=.9+.09*crease;
   #endif
   float spec=vBaked.w;
   vec3 irradiance=vBaked.rgb;

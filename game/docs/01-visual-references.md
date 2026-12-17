@@ -62,3 +62,12 @@ Greg Girard 的室內與巷道組照收錄於 MAS Context 第 19 期。PDF 頁�
 ### 重測
 
 把未改版的 src、public、index.html、vite.config.ts 存到 .cache/r12/base。用 node tools/street-review.mjs before 15 及 node tools/street-review.mjs after 15 分開測量，最後執行 node tools/street-report.mjs。node tools/street-encounters.mjs 另以受控時序檢查窗戶與肉檔，包含強制切換後門視角的構圖檢查。node tools/chapter-light.mjs 產出章節起點對照。這些鏡位不涵蓋全部即時演出。
+
+## 01-R13 至 R16　日久失修
+
+- [香港記憶《維他奶剪影》](https://www.hkmemory.hk/tc/collections-soya_bean_milk-vitasoy_snapshots.html) 及 [香港品牌博物館訪談](https://www.hkbrandmuseum.com/soyabean-museum-brandstory-vitasoy) 記錄玻璃樽與紙包飲品。以舊式中英標、彩色底和少色印刷設計六組虛構商標、36 款包裝。沒有重製商標。
+- [MAS Context 19，第 68 至 69 頁](https://rucforsk.ruc.dk/ws/portalfiles/portal/44197570/MAS_Context_Issue19_TRACE.pdf#page=36) 的寨城巷道及送信圖說，用於推敲喉管與維修痕跡的相對位置。
+- [香港發展局《景賢里復修工程誌》圖 154 至 158](https://www.heritage.gov.hk/filemanager/heritage/Publication/en/upload/7/KYL_FULLbook_for_web.pdf#page=27) 提供門口與屋內神位的安置參考。以玩家提供的遊戲截圖為構圖基準，門口土地財神的側聯、香爐和供品採美術設計。景賢里並非寨城民居。
+- 新增印刷圖集由 node tools/wares.mjs 原創繪製。資料來源供背景研究，未使用外部照片作為遊戲貼圖。
+
+R16 使用 .cache/r16/base 保存 R12 基準。沿用上段測試指令，新增六組近景在結果開頭，後 56 筆為原有鏡位。局部低機位用於檢查爐灰與神牌，與正常站立視點不同。

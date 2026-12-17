@@ -5,9 +5,9 @@ import { dirname, resolve } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import assert from 'node:assert/strict'
 import sharp from 'sharp'
-const out = '.cache/01-R12-site'
+const out = '.cache/01-R16-site'
 const site = 'https://nailai-ai-dll.github.io/kowloon/'
-const release = resolve('releases/01-R12')
+const release = resolve('releases/01-R16')
 const allowed =
   /^(?:index\.html|\.nojekyll|(?:ink|seal)\.svg|credits\.txt|wait-for-him\.jpg|assets\/[\w-]+\.(?:js|css)|(?:compact\/)?(?:materials|photographs|scene)\/[\w-]+\.webp|scene\/(?:alley\.json|(?:street|flats|bridge|loft)\.bin)|sound\/(?:intro|dateAir|missing|two|update|window|tempAir|congrats|cooker|mic|store|clutter|keys|claim|clock|rain|mist|notice|request|thanks|lights|tenants\/[a-zA-Z0-9]+)\.mp3)$/
 const files = (await readdir('dist', { recursive: true })).filter(f => allowed.test(f)).sort()
@@ -27,7 +27,7 @@ for (const f of [
   assert.ok(files.includes(f), f)
 assert.equal(files.filter(n => n.startsWith('sound/tenants/')).length, 158)
 assert.equal(files.filter(n => n.endsWith('.mp3')).length, 179)
-for (const atlas of ['rooms', 'blessings', 'residence', 'wing', 'workshop', 'entry', 'ming']) {
+for (const atlas of ['wares','rooms', 'blessings', 'residence', 'wing', 'workshop', 'entry', 'ming']) {
   for (const prefix of ['', 'compact/']) {
     const path = prefix + 'photographs/' + atlas + '.webp'
     assert.ok(files.includes(path), path)

@@ -4,6 +4,10 @@ import type { Episode } from './episode'
 import { rack, railZ, wing } from './plan'
 const ease = MathUtils.smoothstep
 export class StreetEvents {
+  private bagStage = 0
+  private bagAt = Infinity
+  private kick = Infinity
+  roll = 0
   private gaze = 0
   private faced = Infinity
   private spoken = false
@@ -52,6 +56,20 @@ export class StreetEvents {
       this.gaze = focus ? this.gaze + dt : 0
       if (this.gaze >= 4) this.faced = t
     }
+    if (!busy && speed > 0.12 && this.bagStage === 0 && Math.hypot(x - 0.84, z + 6.27) < 1.05) {
+      sound.domestic('rustle', [0.84, 0.21, -6.27])
+      this.bagStage = 1
+      this.bagAt = t
+    }
+    if (this.bagStage === 1 && z < -7.58 && t - this.bagAt > 0.86) {
+      this.bagStage = 2
+      if (!busy && z > -9.1) sound.domestic('rustle', [x + 0.22, 0.23, z + 0.54])
+    }
+    if (this.kick === Infinity && speed > 0.1 && Math.hypot(x + 0.21, z + 8.63) < 0.32) {
+      this.kick = t
+      sound.domestic('canKick', [-0.21, 0.06, -8.63])
+    }
+    this.roll = 1 - Math.exp(-Math.max(0, t - this.kick) * 3.7)
     const wait = t - this.faced
     this.watch = Math.max(0, wait + 0.01)
     if (wait > 2.66 && !this.spoken) {

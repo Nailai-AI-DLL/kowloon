@@ -1,3 +1,4 @@
+import { sack, stockroom, label, tile, folded } from './neighbourhood'
 import {
   at,
   box,
@@ -28,18 +29,7 @@ function bundle(x: number, y: number, z: number, w: number) {
     })
   for (const side of sides) box(plain(0x7b3422), [x + w * 0.24 * side, y + 0.043, z], 0.006, 0.088, w * 0.72)
 }
-function bag(p: XYZ, r: number) {
-  at(p, 0, () => {
-    const film = plain(0x3c3834, 0.67)
-    oval(film, [0, 0.47 * r, 0], r * 1.05, r * 0.95, r * 0.89, 8)
-    for (let i = 0; i < 6; i++) {
-      const a = (i * pi) / 3
-      rod(film, [Math.cos(a) * r * 0.34, 0.56 * r, Math.sin(a) * r * 0.31], [0, r, 0], r * 0.16, 0.012, 5)
-    }
-    rod(film, [0, r, 0], [r * 0.14, r * 1.19, 0], 0.015, r * 0.145, 7)
-    rod(kraft, [0, r * 0.96, 0], [0, r * 1.01, 0], 0.034, 0.027, 6)
-  })
-}
+const bag = sack
 export function threshold(id: number, w: number) {
   const side = id % 2 ? -1 : 1
   at([side * w * 0.245, 1.495, 0.19], [0, 0, rand(-0.086, 0.086)], () => {
@@ -105,7 +95,7 @@ export function provisions() {
         at([x + 0.092 * k, y, -1.18 + rand(-0.022, 0.08)], rand(-0.24, 0.24), () => {
           const h = rand(0.123, 0.211)
           box(k % 2 ? kraft : pine, [0, h / 2, 0], 0.089, h, 0.106)
-          panel(slip(12 + ((j + row) % 3)), [0, h / 2, 0.054], 0.088, h * 0.87)
+          panel(label(6 * row + j * 2 + (k % 2)), [0, h / 2, 0.054], 0.088, h * 0.87)
         })
       box(chalk, [x, y - 0.04, -1.195], 0.102, 0.041, 0.006)
     }
@@ -122,7 +112,7 @@ export function provisions() {
       const [x, , z] = ring[i]
       at([x, 0, z], [rand(-0.19, 0.19), pi / 2 - (i * pi) / 7, rand(-0.22, 0.22)], () => {
         box(plain(pick([0x843820, 0xa89152, 0xa6643e])), [0, -0.116, 0], 0.114, 0.178, 0.028)
-        panel(slip(12 + (i % 3)), [0, -0.116, 0.015], 0.111, 0.146)
+        at([0, -0.116, 0.015], 0, () => folded(label(24 + (i % 12)), 0.111, 0.146, 0.019))
         box(kraft, [0, 0, 0.018], 0.014, 0.088, 0.014)
         for (const y of [-0.198, -0.037]) box(chalk, [0, y, 0.015], 0.11, 0.007, 0.002)
       })
@@ -132,6 +122,9 @@ export function provisions() {
   at([0.142, 0.974, 0.224], [-1.54, 0.037, 0.04], () => {
     box(pine, [0, 0, -0.014], 0.345, 0.313, 0.024)
     panel(print('sundries', 0.14, [0.003, 0.003, 0.494, 0.494]), [0, 0, 0], 0.327, 0.298)
+    at([0.083, 0.034, 0.003], [0, 0, -0.178], () =>
+      folded(tile(768, 512, 256, 256, 0.043), 0.136, 0.185, 0.009),
+    )
     rod(plain(0xc88514), [0.12, -0.141, 0.007], [0.16, 0.07, 0.007], 0.006)
   })
   for (let j = 0; j < 8; j++) {
@@ -163,7 +156,7 @@ export function provisions() {
         0.032,
         5,
       )
-    panel(slip(12 + i), [x, 1.046, 0.222], 0.097, 0.078)
+    panel(label(30 + i), [x, 1.046, 0.222], 0.097, 0.078)
     rod(plain(0xd3d5b0, 0.92), [x - 0.058, 0.99, 0.197], [x - 0.054, 1.157, 0.194], 0.003)
   }
   bundle(-0.645, 0.002, 0.423, 0.31)
@@ -188,6 +181,7 @@ export function shutdown() {
   bag([-0.89, 0.003, -16.69], 0.27)
 }
 export function sweepings() {
+  stockroom()
   detail(3762, () => {
     for (const s of sides)
       for (const depth of [
@@ -240,7 +234,7 @@ export function sweepings() {
       [0.73, -23.97],
     ]) {
       at([x, 0.027, z], [-pi / 2, 0.55, 0], () =>
-        panel({ ...slip(15), glow: 0, color: 0x827457 }, [0, 0, 0], 0.229, 0.32),
+        folded({ ...slip(15), glow: 0, color: 0x827457 }, 0.229, 0.32, 0.066),
       )
     }
   })

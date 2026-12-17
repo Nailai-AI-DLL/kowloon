@@ -1,3 +1,4 @@
+import { label, repair, wrap, changeTray } from './neighbourhood'
 import { threshold, provisions } from './remnants'
 import { doorstep, sill } from './patina'
 import { detail } from './geometry'
@@ -54,20 +55,18 @@ function bottle(x: number, y: number, z: number, h: number) {
   rod(m, [x, y + h * 0.61, z], [x, y + h * 0.73, z], r, r * 0.44, 10)
   rod(m, [x, y + h * 0.73, z], [x, y + h * 0.95, z], r * 0.44, r * 0.39, 10)
   rod(scarlet, [x, y + h * 0.95, z], [x, y + h, z], r * 0.47)
-  rod(
-    print('signs', 0, [0.334, 0.806, 0.146, 0.193]),
-    [x, y + h * 0.1, z],
-    [x, y + h * 0.53, z],
+  wrap(
+    label(18 + (Math.abs(Math.round(x * 10)) % 6)),
+    [x, y + h * 0.315, z],
     r * 1.023,
-    r * 1.023,
-    12,
-    false,
+    h * 0.43,
+    0.24 * Math.cos(x * 13),
   )
 }
 function stock(x: number, y: number, z: number, id: number) {
-  at([x, y, z], 0, () => {
-    const m = print('shelves', 0.11, [(id % 8) * 0.121 + 0.009, 0.008 + (id % 2) * 0.189, 0.112, 0.135])
-    rod(m, [0, 0.003, 0], [0, 0.132, 0], 0.052, 0.052, 12, false)
+  at([x, y, z], x * 0.39, () => {
+    const m = label(12 + (id % 6))
+    wrap(m, [0, 0.0675, 0], 0.052, 0.129, Math.sin(32 * x) * 0.24)
     for (let yy of [0.006, 0.13]) rod(rim, [0, yy, 0], [0, yy + 0.006, 0], 0.053, 0.053, 12)
   })
 }
@@ -108,6 +107,7 @@ export function store() {
     rod(mat('flake', 0xbe331a, 0.56), [x, 1.158, 0.127], [x, 1.21, 0.127], 0.092)
   }
   detail(997, provisions)
+  changeTray()
   // 12-inch CRT, rabbit ears, radio dial.
   box(pine, [1.25, 1.144, -0.015], 0.519, 0.39, 0.414)
   box(black, [1.214, 1.156, 0.2], 0.38, 0.316, 0.025)
@@ -238,6 +238,7 @@ export function gate(index: number, w = 1.087, warm = false, home = index) {
     0.013,
   )
   detail(109 + home, () => threshold(home, w))
+  repair((home % 2 ? -1 : 1) * (w / 2 + 0.175), 0.233 + home * 0.032, 0.236, 0.293, true)
   detail(418 + home, () => doorstep(home, w))
   cabinet(('number' + index) as Label, [-w * 0.5 - 0.218, 1.858, 0.047], 0.194, 0.143, 0.03, 0.037)
   if (warm) light([0.016, 1.41, 0.227], 0xff9f51, 0.618, [0.783, 0.783, 0.042], 2.933)

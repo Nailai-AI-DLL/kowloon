@@ -1,3 +1,4 @@
+import { streetCan } from './street-can'
 import { Vermin } from './vermin'
 import { inflate } from './decode'
 import { Optics } from './optics'
@@ -19,6 +20,7 @@ import { vertex, fragment, finish, fullscreenVertex } from './surfaces'
 import type { Layout } from './level'
 
 const photos = new Set([
+  'wares',
   'sundries',
   'rooms',
   'blessings',
@@ -66,6 +68,7 @@ export class AlleyRenderer {
   market: MarketRender
   gl: T.WebGLRenderer
   scene = new T.Scene()
+  private can = streetCan()
   vermin = new Vermin()
   eye = new T.PerspectiveCamera(68, 1, 0.035, 340)
   reflection = new T.PerspectiveCamera()
@@ -373,6 +376,9 @@ export class AlleyRenderer {
         if (special === 'laundry') defs.LINEN = 1
         if (special === 'redBulb') defs.RED = 1
         if (pendant) defs.PENDANT = 1
+        if (key === 'wares') defs.WARES = 1
+        if (key === 'sheet') defs.FILM = 1
+        if (key === 'sundries') defs.LITTER = 1
         if (key === 'rooms') defs.ROOM_WINDOW = 1
         if (key === 'ceramic') defs.TILES = 1
         if (key === 'market') defs.PORK = 1
@@ -594,6 +600,7 @@ export class AlleyRenderer {
       for (const b of this.batches)
         if (
           [
+            'wares',
             'sundries',
             'rooms',
             'blessings',
@@ -629,7 +636,7 @@ export class AlleyRenderer {
       for (const b of this.batches)
         if (
           (b.zone < 6 &&
-            (['sundries', 'blessings', 'paper'].includes(b.material) ||
+            (['wares', 'sundries', 'blessings', 'paper'].includes(b.material) ||
               b.motion === 'fan' ||
               (b.motion?.startsWith('hang') && b.material === 'metal'))) ||
           (b.motion && ['fixedHooks', 'spare', 'needle', 'lever', 'string'].includes(b.motion)) ||
@@ -656,7 +663,7 @@ export class AlleyRenderer {
         for (const b of this.batches)
           if (
             b.zone < 6 &&
-            (['sundries', 'paper', 'blessings'].includes(b.material) ||
+            (['wares', 'sundries', 'paper', 'blessings'].includes(b.material) ||
               ['fan', 'lever', 'string', 'needle', 'fixedHooks', 'spare'].includes(b.motion ?? '') ||
               (b.motion?.startsWith('hang') && b.material === 'metal'))
           )
@@ -696,7 +703,17 @@ export class AlleyRenderer {
     gl.setRenderTarget(this.color)
     if (!this.vermin.mesh.parent) scene.add(this.vermin.mesh)
     if (d < 30) this.vermin.update(eye, time, light)
+    if (!this.can.parent) scene.add(this.can)
+    this.can.visible = Math.abs(pos.z + 8.63) < 4.2 && Math.abs(pos.x) < 2
+    const roll = this.market.street.roll
+    this.can.position.set(
+      -0.21 - roll * 0.21,
+      0.036 + 0.014 * Math.abs(Math.sin(roll * 13)) * (1 - roll),
+      -8.63 - roll * 0.72,
+    )
+    this.can.rotation.set(-roll * 22, 0.28, Math.PI / 2, 'YXZ')
     gl.render(scene, eye)
+    this.can.visible = false
     this.vermin.mesh.visible = false
     this.market.lastWorker(gl, eye, time)
     if (bway.supper) this.dinner.drawHand(gl, eye)
