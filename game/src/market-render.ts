@@ -64,7 +64,7 @@ const plasticFragment = /*glsl*/ `
     float y=behind.y;
     float shade=resident(vec2(x*.89,y),0.,-1.,.014)*glimpse*
                 smoothstep(.01,.16,-eyeRay.z)*(.13+.87*smoothstep(.035,1.31,y));
-    float glare=pow(max(.01,wrinkle),6.)*.164+rim*.11+.016;
+    float glare=pow(max(.01,wrinkle),6.)*.135+rim*.16+.011+.035*smoothstep(.32,.5,film);
     vec3 sheen=vec3(.017,.038,.036)+vec3(.34,.074,.025)*power;
     float ray=length(uv-.5);
     float spot=torch*exp(-sq(ray*5.45))*smoothstep(-3.,1.,3.86-distance(cameraPosition,vWorld));
@@ -183,6 +183,8 @@ export class MarketRender {
   private visible = new T.Frustum()
   private glass: T.Mesh
   private group = new T.Group()
+  private mask = new T.Box3()
+  private tapBox = new T.Box3()
   private tapBounds = new T.Sphere(new T.Vector3(1.28, 0.9, -15.55), 0.36)
   private rimMaterial = new T.MeshBasicMaterial({ color: 0x574436 })
   private stream: T.Mesh
@@ -295,8 +297,9 @@ export class MarketRender {
     if (!this.items.has(name)) this.items.set(name, [])
     this.items.get(name)!.push(mesh)
   }
-  resize(w: number, h: number) {
-    this.screen.setSize(Math.max(2, Math.floor(w * 0.41)), Math.max(2, Math.floor(h * 0.41)))
+  resize(w: number, h: number, quality = 1) {
+    const scale = quality < 0.8 ? 0.22 : quality < 1 ? 0.28 : quality === 1 ? 0.36 : 0.48
+    this.screen.setSize(Math.max(2, Math.floor(w * scale)), Math.max(2, Math.floor(h * scale)))
     this.u.size.value.set(w, h)
   }
   private move(name: string, p: XYZ, rx = 0, ry = 0, rz = 0, lift = 0) {
@@ -431,6 +434,23 @@ export class MarketRender {
       !(this.stream.visible && this.visible.intersectsSphere(this.tapBounds))
     )
       return
+    // Limit the backdrop pass to the screen footprint, padded for distorted taps.
+    // Near-plane crossings require the full viewport.
+    const mask = this.mask.makeEmpty()
+    if (this.visible.intersectsBox(this.curtainBox)) mask.union(this.curtainBox)
+    if (this.stream.visible && this.visible.intersectsSphere(this.tapBounds))
+      mask.union(this.tapBounds.getBoundingBox(this.tapBox))
+    mask.expandByScalar(0.24).applyMatrix4(this.transform)
+    const { width: w, height: h } = this.screen
+    const left = Math.max(0, Math.floor((mask.min.x * 0.5 + 0.43) * w)),
+      bottom = Math.max(0, Math.floor((mask.min.y * 0.5 + 0.43) * h))
+    this.screen.scissorTest = mask.max.z < 1 && mask.min.z > -1 && left < w && bottom < h
+    this.screen.scissor.set(
+      left,
+      bottom,
+      Math.max(1, Math.ceil((mask.max.x * 0.5 + 0.57) * w) - left),
+      Math.max(1, Math.ceil((mask.max.y * 0.5 + 0.57) * h) - bottom),
+    )
     const flowing = this.stream.visible
     this.stream.visible = false
     gl.setRenderTarget(this.screen)

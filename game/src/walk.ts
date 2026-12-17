@@ -443,6 +443,8 @@ export class Walker {
     }
     const natural = this.settings.sway && !this.zoom
     this.sway = damp(this.sway, natural ? Math.min(1, moved / Math.max(0.001, dt)) : 0, 12, dt)
+    const street = this.z > -29 && this.x < 4
+    const weight = natural && street ? this.sway * (1 - this.sway) * 0.025 : 0
     const swing = Math.sin(this.cycle) * 0.013 * this.sway
     const wave = Math.cos(this.cycle * 2) * 0.014 * this.sway
     this.height = damp(
@@ -454,13 +456,13 @@ export class Walker {
     const rumble = natural ? (Math.exp(-fly * fly) + 1.71 * this.bridge.gust) * Math.sin(time * 78.55) : 0
     this.eye.position.set(
       this.x + a * swing,
-      ground + this.height + wave + (natural ? 0.0035 * Math.sin(time * 2.1) : 0) + rumble * 0.0034,
+      ground + this.height + wave - weight + (natural ? 0.0035 * Math.sin(time * 2.1) : 0) + rumble * 0.0034,
       this.z - b * swing,
     )
-    this.eye.rotation.set(this.pitch + rumble * 0.00092, this.yaw, -swing * 0.32, 'YXZ')
+    this.eye.rotation.set(this.pitch + rumble * 0.00092 - weight * 0.57, this.yaw, -swing * 0.32, 'YXZ')
     this.eye.fov = damp(this.eye.fov, this.settings.fov * (this.zoom ? 0.5 : 1), 13, dt)
     this.eye.updateProjectionMatrix()
-    this.beam.slerp(this.eye.quaternion, 1 - Math.exp(-dt * 15))
+    this.beam.slerp(this.eye.quaternion, natural ? 1 - Math.exp(-dt * (street ? 12.8 : 15)) : 1)
     this.strength = damp(this.strength, this.torch ? 1 : 0, 41, dt)
   }
 }

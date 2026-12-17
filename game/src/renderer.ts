@@ -1,3 +1,4 @@
+import { NightEye, proxy, textureLimit } from './street-lighting'
 import { streetCan } from './street-can'
 import { Vermin } from './vermin'
 import { inflate } from './decode'
@@ -104,7 +105,11 @@ export class AlleyRenderer {
     })
   }
   optics = new Optics()
+  private nightEye = new NightEye()
+  private gaze = new T.Vector3()
+  grade = 0.3
   private common = {
+    uNight: { value: new T.Vector4() },
     uWatch: { value: 0 },
     uStep: { value: new T.Vector4(0, 0, -10, 0) },
     uProbe: { value: [new T.Vector3(), new T.Vector3()] },
@@ -150,18 +155,25 @@ export class AlleyRenderer {
     uPower: { value: Array.from({ length: 7 }, () => new T.Vector3()) },
   }
   private lights: { p: T.Vector3; r2: number; c: T.Vector3; d2: number; switched: boolean }[] = []
+  private proxies: { mesh: T.Mesh; full: T.BufferGeometry; reduced: T.BufferGeometry }[] = []
+  private secondary(on: boolean) {
+    for (const b of this.proxies) b.mesh.geometry = on ? b.reduced : b.full
+  }
   private sections: {
+    secondary?: boolean
     geometry: T.BufferGeometry
     segments: { start: number; count: number; box: T.Box3 }[]
   }[] = []
   private clipping = new T.Frustum()
   private clipMatrix = new T.Matrix4()
-  private trim(camera: T.Camera) {
+  private trim(camera: T.Camera, secondary = false) {
     camera.updateMatrixWorld()
     this.clipping.setFromProjectionMatrix(
       this.clipMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
     )
-    for (const { geometry, segments } of this.sections) {
+    for (const item of this.sections) {
+      if (item.secondary !== undefined && item.secondary !== secondary) continue
+      const { geometry, segments } = item
       let start = -1,
         end = 0
       for (const s of segments) {
@@ -236,15 +248,18 @@ export class AlleyRenderer {
     if (this.color.samples !== samples) this.color.dispose()
     this.color.samples = samples
     this.color.setSize(a, b)
-    this.water.setSize(Math.floor(a * 0.512), Math.floor(b * 0.512))
-    this.market.resize(a, b)
+    const res = this.quality < 0.8 ? 0.28 : this.quality < 1 ? 0.35 : this.quality === 1 ? 0.42 : 0.55
+    this.water.setSize(Math.max(2, Math.floor(a * res)), Math.max(2, Math.floor(b * res)))
+    this.market.resize(a, b, this.quality)
     this.common.uSize.value.set(a, b)
   }
   async init(progress: (fraction: number) => void) {
     this.layout = await load<Layout>('alley.json', 'json')
-    const geometry = Promise.all(
-      (this.layout.packs ?? ['alley.bin']).map(path => load<ArrayBuffer>(path, 'gzip')),
-    )
+    // Street and flats have network priority. Start the later packs as soon as the
+    // first pair is ready, retaining the atomic ready state for direct chapter links.
+    const files = this.layout.packs ?? ['alley.bin']
+    const readPack = (path: string) => load<ArrayBuffer>(path, 'gzip')
+    const geometry = Promise.all(files.slice(0, 2).map(readPack))
     const loader = new T.TextureLoader()
     const mobile = matchMedia('(pointer: coarse)').matches
     const prefix = mobile && !window.kowloonFiles ? 'compact/' : ''
@@ -260,18 +275,14 @@ export class AlleyRenderer {
         paths.add('materials/' + name + '-nr')
       }
     }
+    const later = geometry.then(() => Promise.all(files.slice(2).map(readPack)))
+    void later.catch(() => {}) // error is rethrown when joining the second stage
     const [archives] = await Promise.all([
       geometry,
       pool(paths, mobile ? 7 : 10, async path => {
         const tex = await loadAsset(prefix + path + '.webp', url => loader.loadAsync(url))
         // Keep shop lettering intact and cap distant scenery and packed normals.
-        const limit = path.endsWith('-nr')
-          ? 640
-          : path === 'photographs/ming'
-            ? 1536
-            : /^photographs\/(flats|roadend)$/.test(path)
-              ? 1024
-              : 0
+        const limit = textureLimit(path)
         if (limit && tex.image.width > limit) {
           const buf = document.createElement('canvas')
           buf.width = limit
@@ -303,8 +314,15 @@ export class AlleyRenderer {
     this.market.assignResidents(this.common.uResidents.value)
     this.market.assignDust(library.get('stucco')!)
     this.common.uGrime.value = library.get('stucco')!
-    const offsets = archives.map(() => 0)
-    for (const b of this.layout.batches) {
+    const offsets = files.map(() => 0)
+    const ordered = [...this.layout.batches].sort((a, b) => (a.pack ?? 0) - (b.pack ?? 0))
+    for (const b of ordered) {
+      if ((b.pack ?? 0) >= archives.length) {
+        const warming = this.gl.compileAsync(this.scene, this.eye)
+        archives.push(...(await later))
+        await warming
+        progress(0.84)
+      }
       const pack = b.pack ?? 0,
         raw = archives[pack]
       let offset = offsets[pack]
@@ -400,8 +418,16 @@ export class AlleyRenderer {
           new T.ShaderMaterial({ vertexShader: vertex, fragmentShader: fragment, uniforms, defines: defs }),
         )
       }
+      const low =
+        b.zone < 6 &&
+        !b.motion &&
+        b.indices > 2400 &&
+        ['plain', 'metal', 'rust', 'sheet', 'wood', 'flake'].includes(key)
+          ? proxy(geom, b.slices, key === 'plain' ? 0.035 : 0.042)
+          : null
       if (b.slices)
         this.sections.push({
+          secondary: low ? false : undefined,
           geometry: geom,
           segments: b.slices.map(s => ({
             start: s.start,
@@ -411,6 +437,19 @@ export class AlleyRenderer {
         })
       const mesh = new T.Mesh(geom, materials.get(matID))
       if (b.motion) (b.zone >= 6 ? this.landing : this.market).bind(b.motion, mesh)
+      if (low) {
+        this.proxies.push({ mesh, full: geom, reduced: low.reduced })
+        if (b.slices)
+          this.sections.push({
+            secondary: true,
+            geometry: low.reduced,
+            segments: low.spans.map(s => ({
+              start: s.start,
+              count: s.count,
+              box: new T.Box3(new T.Vector3().fromArray(s.bounds), new T.Vector3().fromArray(s.bounds, 3)),
+            })),
+          })
+      }
       mesh.name = key + '/' + b.zone
       mesh.matrixAutoUpdate = false
       this.batches.push({ mesh, motion: b.motion, zone: b.zone, material: key })
@@ -472,6 +511,7 @@ export class AlleyRenderer {
   }
   drawShop(scene: T.Scene, time: number, exposure: number, fade: number) {
     this.common.uBridge.value.set(0, 0, 0, fade)
+    this.common.uNight.value.x = 0
     this.common.uExposure.value = exposure
     this.common.uTime.value = time
     this.gl.setRenderTarget(this.color)
@@ -495,6 +535,7 @@ export class AlleyRenderer {
     u.uCross.value.set(bway.guest, bway.open, time - bway.player, bway.flight)
     this.atmosphere.room.value = this.room
     this.atmosphere.haunt.value = this.haunting
+    this.atmosphere.tier.value = this.quality
     this.atmosphere.update(time, this.fly, u.uOutage.value, bway.flight)
     this.atmosphere.mainPass = false
     eye.updateMatrixWorld()
@@ -510,7 +551,24 @@ export class AlleyRenderer {
     if (d > 18) this.landing.update(time, eye)
     u.uHouse.value.set(hall.wet, hall.red, hall.visitor, hall.arrival)
     u.uCircuit.value = this.market.pose.power
-    u.uExposure.value = exposure
+    const street = d < 30 && pos.x < 4 && !bway.supper
+    u.uNight.value.set(
+      street ? 1 - T.MathUtils.smoothstep(d, 26, 30) : 0,
+      this.grade,
+      this.quality,
+      this.reducedFlicker ? 0 : 1,
+    )
+    u.uExposure.value =
+      exposure *
+      this.nightEye.update(
+        time,
+        pos.x,
+        pos.z,
+        eye.getWorldDirection(this.gaze),
+        light,
+        u.uCircuit.value,
+        !street || this.cut > 0 || stairs > 0 || power.arrival > 0 || this.reducedFlicker,
+      )
     u.uTime.value = time
     const phase = this.reducedFlicker ? 1 : time % 8.697
     u.uChannel.value = this.channel
@@ -588,6 +646,7 @@ export class AlleyRenderer {
                                 : true
       }
     }
+    this.secondary(street)
     showZones()
     u.uLamp.value = light
     if (light > 0.001 && !bway.supper) {
@@ -599,6 +658,10 @@ export class AlleyRenderer {
       // Flat transfers and the water itself cannot cast visible beam shadows.
       for (const b of this.batches)
         if (
+          (street &&
+            ((d < 3 && b.zone === 5 && !['cement', 'plain', 'metal'].includes(b.material)) ||
+              (d > 14 && b.zone === 0))) ||
+          (street && b.material === 'glass') ||
           [
             'wares',
             'sundries',
@@ -622,7 +685,7 @@ export class AlleyRenderer {
           b.mesh.visible = false
       scene.overrideMaterial = this.depthMaterial
       gl.setRenderTarget(this.shadow)
-      this.trim(flash)
+      this.trim(flash, street)
       gl.render(scene, flash)
       scene.overrideMaterial = null
       showZones()
@@ -635,6 +698,15 @@ export class AlleyRenderer {
       // Keep only objects above the water in the reflection pass.
       for (const b of this.batches)
         if (
+          (street &&
+            ((b.zone === 5 &&
+              d < 6 &&
+              !['cement', 'signs', 'plain', 'wing', 'market'].includes(b.material)) ||
+              (b.zone === 0 && d > 9) ||
+              (b.zone === 1 && d > 17.5))) ||
+          (street &&
+            b.zone < 6 &&
+            ['crt', 'rooms', 'residence', 'shelves', 'glass', 'porcelain'].includes(b.material)) ||
           (b.zone < 6 &&
             (['wares', 'sundries', 'blessings', 'paper'].includes(b.material) ||
               b.motion === 'fan' ||
@@ -653,25 +725,30 @@ export class AlleyRenderer {
         .copy(d > 31.93 ? this.interiors : this.sky)
         .lerp(this.unlit, stairs)
       gl.setRenderTarget(this.water)
-      this.trim(reflection)
+      this.trim(reflection, street)
       gl.render(scene, reflection)
       this.scene.background = this.backdrop.copy(this.sky).lerp(this.unlit, stairs)
       showZones()
-      this.trim(eye)
+      this.trim(eye, street)
       // Small decals and moving hardware are subpixel behind the ribbed PVC and running tap.
       if (d > 9 && d < 28) {
         for (const b of this.batches)
           if (
             b.zone < 6 &&
-            (['wares', 'sundries', 'paper', 'blessings'].includes(b.material) ||
+            ((b.zone !== 5 &&
+              (b.zone !== (pos.z < -18 ? 2 : 3) ||
+                !['cement', 'plain', 'stucco', 'metal', 'signs', 'rust'].includes(b.material))) ||
+              b.material === 'glass' ||
+              ['wares', 'sundries', 'paper', 'blessings'].includes(b.material) ||
               ['fan', 'lever', 'string', 'needle', 'fixedHooks', 'spare'].includes(b.motion ?? '') ||
               (b.motion?.startsWith('hang') && b.material === 'metal'))
           )
             b.mesh.visible = false
         this.market.transmit(gl, scene, eye, time)
         showZones()
-        this.trim(eye)
       } else this.market.transmit(gl, scene, eye, time)
+      this.secondary(false)
+      this.trim(eye)
     } else {
       this.scene.background = this.interiors
       this.trim(eye)

@@ -6,7 +6,7 @@ const browser = await chromium.launch({ channel: 'chrome', headless: true })
 try {
   for (const offline of [false, true]) {
     const base = offline
-      ? pathToFileURL('releases/01-R16/Kowloon.html').href
+      ? pathToFileURL('releases/01-R20/Kowloon.html').href
       : process.env.SITE || 'http://127.0.0.1:5193/'
     const p = await browser.newPage({ viewport: { width: 1180, height: 730 }, locale: 'zh-TW' })
     const errors = []

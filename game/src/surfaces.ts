@@ -146,6 +146,7 @@ uniform vec3 uFlash;
 uniform float uWatch;
 uniform vec4 uStep;
 uniform vec2 uEffects;
+uniform vec4 uNight;
 uniform vec3 uProbe[2];
 uniform vec4 uSource[7],uContact[12];
 uniform vec3 uPower[7];
@@ -179,6 +180,10 @@ float beam(vec3 point,float ndl){
   if(clip.w<.08||r>1.||xyz.z>1.)return 0.;
   float edge=1.-smoothstep(.65,1.,r);
   float focus=exp(-11.*r*r)*.83 + .195 + .062*exp(-1150.*sq(r-.752))+.088*exp(-420.*sq(r-.477));
+  if(uNight.x>.5){
+    float corona=.036*exp(-110.*sq(r-.61));
+    focus=(.71*exp(-9.4*r*r)+.177+corona)*(1.+.027*sin(31.*c.x+8.*sin(4.*c.y)));
+  }
   float bias=.00015+.00043*(1.-sat(ndl));
   float visible=0.;
   for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){
@@ -189,6 +194,7 @@ float beam(vec3 point,float ndl){
 }
 #ifdef WET
 vec2 ripple(vec2 p,vec2 centre,float phase) {
+  if(dot(p-centre,p-centre)>.17)return vec2(0.);
   float t=fract(uTime*(.64+.41*fract(phase*59.))+phase);
   vec2 off=p-centre;
   float d=length(off);
@@ -323,7 +329,10 @@ void main(){
         rough=mix(.535,.106,water);
         albedo*=mix(1.2,.54,water)*(1.-.85*track);
         #else
-        water=smoothstep(.193,.277,h+sin(xz.x*6.+1.4)*.012);
+        // Dry crowns, damp grout, pockets of standing water below the downpipes.
+        float low=sin(xz.x*6.+1.4)*.016+.009*sin(xz.y*3.8)+.013*cos(14.*xz.x+xz.y*2.);
+        float gutter=smoothstep(.32,.79,abs(p.x))*(1.-smoothstep(.86,1.27,abs(p.x)));
+        water=smoothstep(.192,.298,h+low+gutter*.026);
         float inMarket=smoothstep(-16.73,-15.3,p.z)*(1.-smoothstep(-14.,-11.,p.z));
         water=max(water,.87*inMarket*smoothstep(.09,.25,h));
         vec2 ripples=ripple(xz,vec2(.37,-3.03),.05)+ripple(xz,vec2(-.54,-6.384),.57)+ripple(xz,vec2(.49,-10.55),.31)+ripple(xz,vec2(-.43,-24.048),.02)+ripple(xz,vec2(.409,-27.86),.84)+ripple(xz,vec2(.693,-14.182),.39)+ripple(xz,vec2(-2.464,-18.7),.68);
@@ -342,7 +351,8 @@ void main(){
         float trackMark=(1.-smoothstep(.76,1.,length(shoeUV*vec2(17.,7.4))))*step(.21,fract(p.z*52.))*smoothstep(.145,.38,fleck)*smoothstep(-12.,-10.,p.z)*(1.-smoothstep(-6.,-4.,p.z));
         albedo*=1.-trackMark*.63;
         water*=1.-.53*trackMark;
-        rough=mix(.528,.119,water);
+        water=clamp(water+.072*grit*(1.-water),0.,1.);
+        rough=mix(.68,.098,water)+.036*fleck;
         albedo*=vec3(1.8,2.27,2.676)*mix(1.76,.716,water)*clamp(h*2.63+.451,.29,1.42);
         #endif
       #endif
@@ -557,6 +567,33 @@ void main(){
   float flicker=mix(1.,uFlicker,smoothstep(-12.65,-9.645,p.z)*(1.-smoothstep(-9.645,-6.867,p.z)));
   if(p.z < -9.54 && p.z > -9.7 && p.y > 2.4 && emission > 4.)flicker=uFlicker;
   
+  // Bounce on the opposite facade and under the eaves. The stall circuit
+  // controls the reflected red as well as the primary light.
+  if(uNight.x>.5 && p.z> -30. && p.y<4.2){
+    float warm=exp(-.47*sq(p.z+3.83)-.52*sq(p.y-1.31));
+    float meat=exp(-.24*sq(p.z+15.46)-.32*sq(p.y-1.4))*uCircuit;
+    float altar=exp(-5.*dot(p-vec3(-.84,.36,-.59),p-vec3(-.84,.36,-.59)))+
+      exp(-5.*dot(p-vec3(.79,.36,-12.54),p-vec3(.79,.36,-12.54)));
+    vec3 bounce=vec3(.127,.062,.019)*warm*sat(.54-.47*gn.x)+vec3(.099,.016,.007)*meat+vec3(.165,.009,.002)*altar;
+    irradiance*=mix(vec3(.88,.97,1.045),vec3(1.07,1.015,.91),warm);
+    irradiance+=bounce*clamp(irradiance*3.5,.08,1.)*uEffects.y;
+    if(emission>2.&&p.y>2.){
+      float end=abs(p.x-.12);
+      emission*=1.-.24*smoothstep(.41,.68,end);
+      emission*=1.+uNight.w*.012*sin(5.3*uTime+floor(p.z)*3.);
+    }
+    #ifdef WARES
+      rough=mix(.29,.76,step(.75,vMap.x));
+    #endif
+    #ifdef MASONRY
+      rough=clamp(rough+.083-.21*smoothstep(.5,.97,albedo.g),.21,.92);
+    #endif
+    #ifdef ROOM_WINDOW
+      float film=texture2D(uGrime,p.zy*vec2(1.7,2.1)).g;
+      albedo*=.88+.29*film;
+      spec=.37;rough=.23+.29*film;
+    #endif
+  }
   vec3 outgoing=albedo*(irradiance+emission)*flicker;
   vec3 highlights=vec3(0.);
   float detail=1.-smoothstep(2.,16.,distanceToView);
@@ -744,7 +781,11 @@ void main(){
     outgoing+=uEffects.y*b*albedo*vec3(.46,.32,.19)/(1.+.42*d2);
     vec4 cone=uBeamMatrix*vec4(cameraPosition+sight*min(2.,segment*.7),1.);
     scatter+=vec3(.021,.019,.014)*uLamp*smoothstep(.0,1.6,segment)*(1.-smoothstep(.13,.94,length(cone.xy)/max(.001,cone.w)));
-    outgoing+=b*vec3(1.,.846,.624)*(albedo*(.07+sat(cosine))+.24*spot*spec)*10./(.85+d2);
+    vec3 direct=(albedo*(.07+sat(cosine))+.24*spot*spec)*10./(.85+d2);
+    if(uNight.x>0.){
+      vec3 lit=b*vec3(1.,.929,.811)*direct;
+      outgoing+=mix(b*vec3(1.,.846,.624)*direct,lit/(1.+.51*max(lit.r,max(lit.g,lit.b))),uNight.x);
+    }else outgoing+=b*vec3(1.,.846,.624)*direct;
   }
   #ifdef WET
     vec2 screenUV=gl_FragCoord.xy/uSize;
@@ -817,6 +858,7 @@ export const finish = /* glsl */ `
   uniform sampler2D uScreen,uDepthView;
   uniform vec4 uCameraMode;
   uniform vec2 uEffects;
+uniform vec4 uNight;
   float lum(vec3 v){return dot(v,vec3(.25,.65,.1));}
   float depthAt(vec2 uv){return .035/max(.000103,1.-texture2D(uDepthView,uv).r*.999897);}
   
@@ -862,7 +904,13 @@ export const finish = /* glsl */ `
         float gap=z-depthAt(uv+delta);
         ao+=smoothstep(.012,.065,gap)*(1.-smoothstep(.08,.43,gap));
       }
-      base*=1.-ao*.085*uEffects.y;
+      if(uNight.x>.5&&uNight.z>=1.){
+        vec2 dr=r*.424;
+        vec4 gaps=z-vec4(depthAt(uv+dr),depthAt(uv-dr),depthAt(uv+vec2(dr.x,-dr.y)),depthAt(uv+vec2(-dr.x,dr.y)));
+        vec4 contact=smoothstep(.004,.026,gaps)*(1.-smoothstep(.033,.151,gaps));
+        ao+=dot(contact,vec4(.61))*(1.-smoothstep(2.,5.,z));
+      }
+      base*=1.-min(.44,ao*.085*uEffects.y);
     }
     if(uCameraMode.x>.5&&uLens<.5)base.r=mix(base.r,e.r,r2);
 
@@ -873,6 +921,7 @@ export const finish = /* glsl */ `
     vec3 halo=textureLod(uScreen,uv,3.).rgb*.27+textureLod(uScreen,uv,4.5).rgb*.29+
               textureLod(uScreen,uv,5.5).rgb*.27+textureLod(uScreen,uv,6.8).rgb*.17;
     vec3 c=base+.274*max(halo-.117,0.)+.044*halo;
+    c=mix(c,base+.22*max(halo-.18,0.)+.038*halo,uNight.x);
     float meter=lum(textureLod(uScreen,vec2(.5),11.).rgb);
     float exposure=mix(1.05,.88,smoothstep(.032,.32,meter));
     vec3 ghost=textureLod(uScreen,.5-centered*.64,5.).rgb;
@@ -884,6 +933,15 @@ export const finish = /* glsl */ `
     c=mix(vec3(dot(c,vec3(.239,.641,.12))),c,.948);
     c=pow(max(vec3(0.),c),vec3(.465,.452,.45));
     c=c*vec3(.998,.999,.97)+vec3(.004,.008,.008);
+    if(uNight.x>0.){
+      float y=lum(c);
+      vec3 documentary=mix(vec3(y),c,.95)*vec3(.986,1.,1.045);
+      float toe=1.-smoothstep(.08,.51,y);
+      vec3 printStock=mix(vec3(y),c,1.08)*mix(vec3(1.094,1.008,.881),vec3(.824,1.035,1.025),toe);
+      printStock+=vec3(.002,.018,.014)*toe;
+      vec3 midnight=mix(vec3(y),c,.74)*vec3(.79,.965,1.092)*smoothstep(-.16,.139,y);
+      c=mix(c,uNight.y<0.?midnight:mix(documentary,printStock,uNight.y),uNight.x);
+    }
     float grain=noise(gl_FragCoord.xy+fract(uTime*.51)*84.36)-.5;
     gl_FragColor=vec4((c+grain*.029)*(1.-uBridge.w),1.);
   }

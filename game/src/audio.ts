@@ -1,3 +1,4 @@
+import { leaks, dripRate } from './street-lighting'
 import { reflections } from './acoustics'
 import { wing, tenement } from './plan'
 import { machines, workProps } from './machine-plan'
@@ -73,6 +74,7 @@ export class Soundscape {
   private channel = 1
   private muted = false
   private volume = 0.71
+  private lastDrop = -1
   private dripTime = 0
   private clatter = 0
   private rattle = 0
@@ -128,6 +130,7 @@ export class Soundscape {
     this.ambience.gain.setTargetAtTime(1 - 0.996 * near, this.ctx.currentTime, 0.08)
   }
   reset() {
+    this.lastDrop = -1
     this.streetQuiet(0, 0)
     this.pane?.stop()
     this.pane = undefined
@@ -1193,7 +1196,19 @@ export class Soundscape {
       if (this.veil < 0.3) this.ping(756, 1450, 0.118, 0.071, 0, this.spatial(p, 0.844, 0.92).filter)
       this.dripTime = time + 1.176
     }
-    if (time > this.dripTime) {
+    if (z > -31 && x < 4 && this.lastDrop >= 0 && time - this.lastDrop < 0.2) {
+      for (const [dx, dz, phase] of leaks) {
+        if (Math.abs(z - dz) > 3.3) continue
+        const rate = dripRate(phase)
+        if (Math.floor(time * rate + phase) === Math.floor(this.lastDrop * rate + phase)) continue
+        const bus = this.spatial([dx, 0.027, dz], 0.34, 1.23).filter
+        const f = dz < -13 && dz > -20 ? 1140 : 731 + phase * 443
+        this.ping(f, 1.72 * f, 0.089, 0.065, 0, bus)
+        this.ping(3290, 1120, 0.107, 0.108, 0, bus, 'noise')
+      }
+    }
+    this.lastDrop = time
+    if (time > this.dripTime && z <= -31) {
       const bus = this.spatial([gap(-0.83, 0.83), 0.023, z + gap(-3.41, 3.41)], gap(0.23, 0.59), 1.2).filter
       const freq = gap(650, 1560)
       this.ping(freq, freq * 1.85, 0.122, 0.062, 0, bus)

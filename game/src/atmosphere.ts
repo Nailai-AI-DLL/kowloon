@@ -1,3 +1,4 @@
+import { leaks } from './street-lighting'
 import { hallLighting } from './hall-lights'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -87,7 +88,7 @@ function makeJet() {
 
 const vertex = /* glsl */ `
   ${hallLighting}
-  uniform float clock; uniform vec4 room,haunt;
+  uniform float tier; uniform float clock; uniform vec4 room,haunt;
   attribute float kind;
   attribute float phase;
   varying float vKind,vFade;
@@ -100,7 +101,8 @@ const vertex = /* glsl */ `
     vTint=vec3(.75,.91,.97);
     if(k<1.5){
       // Rain in both open areas and the five slower leaks in the arcade.
-      float t=fract(clock*(k<.5?.85:1.34)+phase);
+      float rate=p.z> -31.?(.64+.41*fract(phase*59.)):.85;
+      float t=fract(clock*(k<.5?rate:1.34)+phase);
       float base=p.z< -33.7?1.98:0.;
       p.y=base+(p.y-base)*(1.-(k<.5?t*t:t));
       p.x+=t*.159*step(.5,k);
@@ -136,6 +138,11 @@ const vertex = /* glsl */ `
       vTint=k<4.5?vec3(.348,.666,.542):k<5.5?vec3(1.,.493,.116):vec3(1.,.059,.005);
       alpha*=1.+.027*sin(7.*clock);
     }
+    if(k>1.5&&k<3.5&&tier<1.&&phase>tier*.8)alpha=0.;
+    if(k>1.5&&k<2.5&&position.z> -31.&&phase<.048){
+      p.x+=.12*sin(clock*4.6+phase*18.);p.y+=.06*cos(clock*7.);
+      alpha*=1.36;
+    }
     vec4 pView=modelViewMatrix*vec4(p,1.);
     float d=length(pView.xyz);
     gl_PointSize=clamp(size/max(.216,-pView.z),1.,420.);
@@ -164,6 +171,7 @@ export class Atmosphere {
   private power = { value: new T.Vector3(-100, 1, 0) }
   room = { value: new T.Vector4(1, 1, 1, 0) }
   haunt = { value: new T.Vector4() }
+  tier = { value: 1 }
   private clock = { value: 0 }
   constructor(scene: T.Scene) {
     const points: number[] = [],
@@ -176,15 +184,7 @@ export class Atmosphere {
       kinds.push(k)
       phases.push(t)
     }
-    for (let i = 0; i < 7; i++) {
-      add(
-        [0.37, -0.54, 0.49, -0.43, 0.409, 0.693, -2.464][i],
-        2.721,
-        [-3.03, -6.384, -10.55, -24.048, -27.86, -14.182, -18.7][i],
-        0,
-        [0.05, 0.57, 0.31, 0.02, 0.84, 0.39, 0.68][i],
-      )
-    }
+    for (const [x, z, phase] of leaks) add(x, 2.721, z, 0, phase)
     add(-0.818, 3.48, -38.237, 0, 0.0)
     add(0.841, 3.432, -43.89, 0, 0.43)
     for (let i = 0; i < 281; i++) add((rnd() - 0.5) * 1.457, 2.14 + rnd() * 2.277, -34.03 - rnd() * 13.48, 2)
@@ -248,7 +248,13 @@ export class Atmosphere {
       transparent: true,
       blending: T.AdditiveBlending,
       depthWrite: false,
-      uniforms: { room: this.room, haunt: this.haunt, clock: this.clock, uOutage: this.power },
+      uniforms: {
+        tier: this.tier,
+        room: this.room,
+        haunt: this.haunt,
+        clock: this.clock,
+        uOutage: this.power,
+      },
       vertexShader: vertex,
       fragmentShader: fragment,
     })

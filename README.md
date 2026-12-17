@@ -16,6 +16,12 @@ The game pairs **Three.js and WebGL 2** with spatial sound in **Web Audio**. Lis
 
 **Development** · I use OpenAI Codex to develop and test the game, then review scenes through playtesting and feedback from Hong Kong players. The [credits](./credits.txt) document the use of OpenAI image generation and Fish Audio.
 
+## 01-R20《城寨夜色》 · Nightfall in the Walled City
+
+Follow the shop lights into the alley. Watch the colours fade as you enter the stairwell. This pass also reduces the cost of reflections and shadows.
+
+第一章調整街燈、店舖映色、手電筒與煙塵，並降低反射、玻璃和陰影的繪製負擔。
+
 ## 01-R16《日久失修》 · Worn by Time
 
 Look for the brass incense burner by the entrance, the faded labels at Tak Kee Store and the old repairs around the pipes.

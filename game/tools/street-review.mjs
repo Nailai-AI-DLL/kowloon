@@ -1,17 +1,17 @@
-// Run once per checkout. Save the original checkout in .cache/r16/base before editing.
+// Run once per checkout. Save the original checkout in .cache/r20/base before editing.
 import { createServer } from 'vite'
 import { chromium } from 'playwright'
 import fs from 'node:fs'
 import path from 'node:path'
 import sharp from 'sharp'
 const key = process.argv[2] || 'after'
-const out = 'releases/01-R16/comparison/'
+const out = 'releases/01-R20/comparison/'
 fs.mkdirSync(out, { recursive: true })
-const root = path.resolve(key.startsWith('before') ? '.cache/r16/base' : '.')
+const root = path.resolve(key.startsWith('before') ? '.cache/r20/base' : '.')
 const server = await createServer({
   root,
   configFile: false,
-  cacheDir: path.resolve('.cache/r16/vite' + key),
+  cacheDir: path.resolve('.cache/r20/vite' + key),
   server: { port: 5266, host: '127.0.0.1', watch: null, hmr: false, fs: { allow: [process.cwd()] } },
 })
 await server.listen()
@@ -69,7 +69,7 @@ try {
       const img = gl.domElement.toDataURL('image/jpeg', 0.95).split(',')[1]
       const sample = new Uint8Array(4),
         times = []
-      for (let j = -2; j < n; j++) {
+      for (let j = -8; j < n; j++) {
         const start = performance.now()
         view.draw(3, power, 1)
         g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, sample)
@@ -134,7 +134,7 @@ try {
         fs.writeFileSync(f, Buffer.from(img, 'base64'))
         await sharp(f)
           .resize(400)
-          .toFile('.cache/r16/' + key + row.id + (power ? '-lit' : '') + '.jpg')
+          .toFile('.cache/r20/' + key + row.id + (power ? '-lit' : '') + '.jpg')
       }
       console.log(row.id, power, row.triangles, row.calls, row.times[0])
       result.results.push(row)
